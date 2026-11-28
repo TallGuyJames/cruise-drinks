@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drink Counter</title>
+<meta name="theme-color" content="#0b3d5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Drinks">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #f3f6f9; --card: #ffffff; --text: #14212b; --muted: #5b6b78;
+    --alc: #b3261e; --alc-soft: #fbe9e7; --non: #0b6e4f; --non-soft: #e3f4ec;
+    --line: #d6dee5; --warn: #8a5a00; --warn-bg: #fff4d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e151b; --card: #18222b; --text: #e8eef3; --muted: #9aabb8;
+      --alc: #ff6f61; --alc-soft: #3a1d1b; --non: #4fd1a5; --non-soft: #153328;
+      --line: #2a3843; --warn: #ffd27a; --warn-bg: #3a2e12;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+  main { max-width: 520px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  h1 { font-size: 1.3rem; margin: 0; }
+  .day { color: var(--muted); font-size: .9rem; text-align: right; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 12px; }
+  .counters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .counter { border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .counter.alc { background: var(--alc-soft); }
+  .counter.non { background: var(--non-soft); }
+  .label { font-weight: 600; font-size: .95rem; }
+  .count { font-size: 3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .alc .count, .alc .label { color: var(--alc); }
+  .non .count, .non .label { color: var(--non); }
+  button { font: inherit; border: 0; border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .plus { min-height: 88px; font-size: 1.4rem; font-weight: 700; color: #fff; }
+  .alc .plus { background: var(--alc); }
+  .non .plus { background: var(--non); }
+  .plus:active { transform: scale(.97); }
+  .minus { min-height: 40px; background: transparent; border: 1px solid var(--line); color: var(--muted); }
+  .warn { display: none; background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 12px; margin-top: 12px; font-weight: 600; }
+  .warn.show { display: block; }
+  textarea { width: 100%; min-height: 96px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; }
+  h2 { font-size: 1rem; margin: 0 0 8px; }
+  .small { color: var(--muted); font-size: .85rem; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { padding: 6px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+  li:first-child { border-top: 0; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  input[type=number] { width: 80px; font-size: 16px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); }
+  .btn2 { padding: 10px 14px; background: var(--bg); border: 1px solid var(--line); color: var(--text); }
+  details summary { cursor: pointer; font-weight: 600; }
+  .hist-note { color: var(--muted); white-space: pre-wrap; margin-top: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Drink Counter</h1>
+    <div class="day"><div id="dayLabel"></div><div id="resetLabel" class="small"></div></div>
+  </header>
+
+  <div class="counters">
+    <section class="counter alc">
+      <div class="label">Alcoholic</div>
+      <div class="count" id="alcCount">0</div>
+      <button class="plus" id="alcPlus" aria-label="Add alcoholic drink">+1</button>
+      <button class="minus" id="alcMinus" aria-label="Remove last alcoholic drink">Undo −1</button>
+    </section>
+    <section class="counter non">
+      <div class="label">Non-alcoholic</div>
+      <div class="count" id="nonCount">0</div>
+      <button class="plus" id="nonPlus" aria-label="Add non-alcoholic drink">+1</button>
+      <button class="minus" id="nonMinus" aria-label="Remove last non-alcoholic drink">Undo −1</button>
+    </section>
+  </div>
+
+  <div class="warn" id="warn"></div>
+
+  <section class="card">
+    <h2>Notes for today</h2>
+    <textarea id="note" placeholder="e.g. 2 margaritas at pool bar, receipt said 3"></textarea>
+    <div class="small" id="saved">Saves automatically.</div>
+  </section>
+
+  <section class="card">
+    <h2>Today's log</h2>
+    <ul id="log"></ul>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Previous days</summary>
+      <ul id="history" style="margin-top:8px"></ul>
+    </details>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Settings &amp; backup</summary>
+      <div style="margin-top:10px" class="row">
+        <label for="limit">Daily alcoholic limit:</label>
+        <input type="number" id="limit" min="0" inputmode="numeric" placeholder="none">
+      </div>
+      <p class="small">Check your package terms for the real limit. Leave blank for no warning.</p>
+      <div class="row">
+        <button class="btn2" id="copyBtn">Copy all data as text</button>
+      </div>
+      <p class="small">Data is stored only on this phone. Deleting the app or clearing browser data erases it.
+        Day resets at 6:00 AM using this phone's clock.</p>
+    </details>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "drinkCounter.v1";
+  var RESET_HOUR = 6;
+
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY));
+      if (d && d.days) return d;
+    } catch (e) {}
+    return { days: {}, limit: null };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
+    catch (e) { alert("Could not save. Storage may be full or blocked."); return false; }
+  }
+
+  // A "drink day" runs from 6:00 AM to 5:59 AM the next morning.
+  function dayKey(now) {
+    var d = new Date(now.getTime());
+    if (d.getHours() < RESET_HOUR) d.setDate(d.getDate() - 1);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function today() {
+    var k = dayKey(new Date());
+    if (!data.days[k]) data.days[k] = { alc: [], non: [], note: "" };
+    return { key: k, day: data.days[k] };
+  }
+  function fmtDay(k) {
+    var p = k.split("-");
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  }
+  function fmtTime(t) {
+    return new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  }
+
+  var data = load();
+  var $ = function (id) { return document.getElementById(id); };
+  var currentKey = null;
+
+  function render() {
+    var t = today();
+    currentKey = t.key;
+    $("dayLabel").textContent = fmtDay(t.key);
+    $("resetLabel").textContent = "Resets 6:00 AM";
+    $("alcCount").textContent = t.day.alc.length;
+    $("nonCount").textContent = t.day.non.length;
+    $("alcMinus").disabled = t.day.alc.length === 0;
+    $("nonMinus").disabled = t.day.non.length === 0;
+    if (document.activeElement !== $("note")) $("note").value = t.day.note || "";
+    $("limit").value = data.limit == null ? "" : data.limit;
+
+    var w = $("warn");
+    var n = t.day.alc.length, L = data.limit;
+    w.className = "warn";
+    if (L != null && L > 0) {
+      if (n >= L) { w.textContent = "Limit reached: " + n + " of " + L + " alcoholic drinks."; w.className = "warn show"; }
+      else if (n >= L - 2) { w.textContent = (L - n) + " alcoholic drink" + (L - n === 1 ? "" : "s") + " left before your limit of " + L + "."; w.className = "warn show"; }
+    }
+
+    var entries = t.day.alc.map(function (x) { return { t: x, k: "Alcoholic" }; })
+      .concat(t.day.non.map(function (x) { return { t: x, k: "Non-alcoholic" }; }))
+      .sort(function (a, b) { return b.t - a.t; });
+    var log = $("log");
+    log.innerHTML = "";
+    if (!entries.length) { var li = document.createElement("li"); li.className = "small"; li.textContent = "No drinks yet today."; log.appendChild(li); }
+    entries.forEach(function (e) {
+      var li = document.createElement("li");
+      li.textContent = fmtTime(e.t) + " — " + e.k;
+      log.appendChild(li);
+    });
+
+    var hist = $("history");
+    hist.innerHTML = "";
+    var keys = Object.keys(data.days).filter(function (k) { return k !== t.key; }).sort().reverse();
+    if (!keys.length) { var li2 = document.createElement("li"); li2.className = "small"; li2.textContent = "No previous days yet."; hist.appendChild(li2); }
+    keys.forEach(function (k) {
+      var d = data.days[k];
+      var li = document.createElement("li");
+      var head = document.createElement("div");
+      head.textContent = fmtDay(k) + ": " + d.alc.length + " alcoholic, " + d.non.length + " non-alcoholic";
+      li.appendChild(head);
+      if (d.note) { var nd = document.createElement("div"); nd.className = "hist-note"; nd.textContent = d.note; li.appendChild(nd); }
+      hist.appendChild(li);
+    });
+  }
+
+  function add(kind) {
+    today().day[kind].push(Date.now());
+    save(); render();
+    if (navigator.vibrate) navigator.vibrate(30);
+  }
+  function undo(kind) {
+    var arr = today().day[kind];
+    if (arr.length) { arr.pop(); save(); render(); }
+  }
+
+  $("alcPlus").addEventListener("click", function () { add("alc"); });
+  $("nonPlus").addEventListener("click", function () { add("non"); });
+  $("alcMinus").addEventListener("click", function () { undo("alc"); });
+  $("nonMinus").addEventListener("click", function () { undo("non"); });
+
+  var noteTimer = null;
+  $("note").addEventListener("input", function () {
+    $("saved").textContent = "Saving…";
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function () {
+      today().day.note = $("note").value;
+      $("saved").textContent = save() ? "Saved." : "Not saved.";
+    }, 400);
+  });
+  $("note").addEventListener("blur", function () {
+    clearTimeout(noteTimer);
+    today().day.note = $("note").value; save(); $("saved").textContent = "Saved.";
+  });
+
+  $("limit").addEventListener("change", function () {
+    var v = parseInt($("limit").value, 10);
+    data.limit = isNaN(v) || v <= 0 ? null : v;
+    save(); render();
+  });
+
+  $("copyBtn").addEventListener("click", function () {
+    var lines = ["Drink Counter export"];
+    Object.keys(data.days).sort().forEach(function (k) {
+      var d = data.days[k];
+      lines.push("", fmtDay(k) + " (" + k + "): " + d.alc.length + " alcoholic, " + d.non.length + " non-alcoholic");
+      if (d.note) lines.push("Note: " + d.note);
+    });
+    var text = lines.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { alert("Copied. Paste it into Notes or a message to keep a backup."); },
+        function () { prompt("Copy this text:", text); });
+    } else { prompt("Copy this text:", text); }
+  });
+
+  // Roll over to a new day at 6 AM: check every 30 s and whenever the app comes back to the screen.
+  setInterval(function () { if (dayKey(new Date()) !== currentKey) render(); }, 30000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+
+  render();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
