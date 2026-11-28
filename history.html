@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Previous Days</title>
+<meta name="theme-color" content="#0b3d5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  .day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .totals { font-size: .9rem; }
+  .totals .alc { color: var(--alc); font-weight: 700; }
+  .totals .non { color: var(--non); font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="btn2" href="./" id="back">← Back</a>
+    <h1>Previous days</h1>
+  </header>
+  <div id="days"></div>
+</main>
+
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var data = DC.load();
+  var todayKey = DC.dayKey(new Date());
+  var box = document.getElementById("days");
+
+  var keys = Object.keys(data.days).filter(function (k) { return k !== todayKey; }).sort().reverse();
+  if (!keys.length) {
+    var empty = document.createElement("section");
+    empty.className = "card small";
+    empty.textContent = "No previous days yet. Days move here at 6:00 AM.";
+    box.appendChild(empty);
+  }
+
+  keys.forEach(function (k) {
+    var d = data.days[k];
+    var card = document.createElement("section");
+    card.className = "card";
+
+    var head = document.createElement("div");
+    head.className = "day-head";
+    var h2 = document.createElement("h2");
+    h2.textContent = DC.fmtDay(k);
+    var totals = document.createElement("div");
+    totals.className = "totals";
+    totals.innerHTML = '<span class="alc"></span> alc · <span class="non"></span> non';
+    totals.querySelector(".alc").textContent = d.alc.length;
+    totals.querySelector(".non").textContent = d.non.length;
+    head.appendChild(h2); head.appendChild(totals);
+    card.appendChild(head);
+
+    var ul = document.createElement("ul");
+    var list = DC.entries(d).reverse(); // oldest first reads like a day
+    if (!list.length) {
+      var li = document.createElement("li"); li.className = "small"; li.textContent = "No drinks."; ul.appendChild(li);
+    }
+    list.forEach(function (e) { ul.appendChild(DC.entryItem(e)); });
+    if (d.note) {
+      var dn = document.createElement("li");
+      dn.innerHTML = '<div class="small">Day note</div>';
+      var nd = document.createElement("div"); nd.className = "entry-note"; nd.textContent = d.note;
+      dn.appendChild(nd); ul.appendChild(dn);
+    }
+    card.appendChild(ul);
+    box.appendChild(card);
+  });
+})();
+</script>
+</body>
+</html>

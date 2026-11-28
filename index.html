@@ -12,28 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
 <style>
-  :root {
-    --bg: #f3f6f9; --card: #ffffff; --text: #14212b; --muted: #5b6b78;
-    --alc: #b3261e; --alc-soft: #fbe9e7; --non: #0b6e4f; --non-soft: #e3f4ec;
-    --line: #d6dee5; --warn: #8a5a00; --warn-bg: #fff4d6;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0e151b; --card: #18222b; --text: #e8eef3; --muted: #9aabb8;
-      --alc: #ff6f61; --alc-soft: #3a1d1b; --non: #4fd1a5; --non-soft: #153328;
-      --line: #2a3843; --warn: #ffd27a; --warn-bg: #3a2e12;
-    }
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px); }
-  main { max-width: 520px; margin: 0 auto; }
-  header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  h1 { font-size: 1.3rem; margin: 0; }
-  .day { color: var(--muted); font-size: .9rem; text-align: right; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 12px; }
   .counters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
   .counter { border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
   .counter.alc { background: var(--alc-soft); }
@@ -42,7 +22,6 @@
   .count { font-size: 3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
   .alc .count, .alc .label { color: var(--alc); }
   .non .count, .non .label { color: var(--non); }
-  button { font: inherit; border: 0; border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .plus { min-height: 88px; font-size: 1.4rem; font-weight: 700; color: #fff; }
   .alc .plus { background: var(--alc); }
   .non .plus { background: var(--non); }
@@ -50,27 +29,28 @@
   .minus { min-height: 40px; background: transparent; border: 1px solid var(--line); color: var(--muted); }
   .warn { display: none; background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 12px; margin-top: 12px; font-weight: 600; }
   .warn.show { display: block; }
-  textarea { width: 100%; min-height: 96px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg);
+  .note-card { margin-top: 12px; }
+  .note-card label { font-weight: 600; display: block; margin-bottom: 6px; }
+  textarea { width: 100%; min-height: 64px; font: inherit; font-size: 16px; color: var(--text); background: var(--card);
     border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; }
-  h2 { font-size: 1rem; margin: 0 0 8px; }
-  .small { color: var(--muted); font-size: .85rem; }
-  ul { list-style: none; padding: 0; margin: 0; }
-  li { padding: 6px 0; border-top: 1px solid var(--line); font-size: .9rem; }
-  li:first-child { border-top: 0; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   input[type=number] { width: 80px; font-size: 16px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line);
     background: var(--bg); color: var(--text); }
-  .btn2 { padding: 10px 14px; background: var(--bg); border: 1px solid var(--line); color: var(--text); }
   details summary { cursor: pointer; font-weight: 600; }
-  .hist-note { color: var(--muted); white-space: pre-wrap; margin-top: 2px; }
 </style>
 </head>
 <body>
 <main>
   <header>
     <h1>Drink Counter</h1>
-    <div class="day"><div id="dayLabel"></div><div id="resetLabel" class="small"></div></div>
+    <div class="day"><div id="dayLabel"></div><div class="small">Resets 6:00 AM</div></div>
   </header>
+
+  <div class="note-card">
+    <label for="note">Note for next drink (optional)</label>
+    <textarea id="note" placeholder="e.g. margarita, pool bar"></textarea>
+    <div class="small">Saved with the drink when you tap +1, then cleared.</div>
+  </div>
 
   <div class="counters">
     <section class="counter alc">
@@ -90,22 +70,11 @@
   <div class="warn" id="warn"></div>
 
   <section class="card">
-    <h2>Notes for today</h2>
-    <textarea id="note" placeholder="e.g. 2 margaritas at pool bar, receipt said 3"></textarea>
-    <div class="small" id="saved">Saves automatically.</div>
-  </section>
-
-  <section class="card">
-    <h2>Today's log</h2>
+    <h2>Today's drinks</h2>
     <ul id="log"></ul>
   </section>
 
-  <section class="card">
-    <details>
-      <summary>Previous days</summary>
-      <ul id="history" style="margin-top:8px"></ul>
-    </details>
-  </section>
+  <a class="btn2 btn-wide" href="history.html" style="text-align:center">Previous days →</a>
 
   <section class="card">
     <details>
@@ -124,103 +93,71 @@
   </section>
 </main>
 
+<script src="common.js"></script>
 <script>
 (function () {
   "use strict";
-  var KEY = "drinkCounter.v1";
-  var RESET_HOUR = 6;
+  var data = DC.load();
+  var $ = function (id) { return document.getElementById(id); };
+  var currentKey = null;
 
-  function load() {
-    try {
-      var d = JSON.parse(localStorage.getItem(KEY));
-      if (d && d.days) return d;
-    } catch (e) {}
-    return { days: {}, limit: null };
-  }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
-    catch (e) { alert("Could not save. Storage may be full or blocked."); return false; }
-  }
-
-  // A "drink day" runs from 6:00 AM to 5:59 AM the next morning.
-  function dayKey(now) {
-    var d = new Date(now.getTime());
-    if (d.getHours() < RESET_HOUR) d.setDate(d.getDate() - 1);
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
   function today() {
-    var k = dayKey(new Date());
+    var k = DC.dayKey(new Date());
     if (!data.days[k]) data.days[k] = { alc: [], non: [], note: "" };
     return { key: k, day: data.days[k] };
   }
-  function fmtDay(k) {
-    var p = k.split("-");
-    var d = new Date(+p[0], +p[1] - 1, +p[2]);
-    return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-  }
-  function fmtTime(t) {
-    return new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  }
-
-  var data = load();
-  var $ = function (id) { return document.getElementById(id); };
-  var currentKey = null;
 
   function render() {
     var t = today();
     currentKey = t.key;
-    $("dayLabel").textContent = fmtDay(t.key);
-    $("resetLabel").textContent = "Resets 6:00 AM";
+    $("dayLabel").textContent = DC.fmtDay(t.key);
     $("alcCount").textContent = t.day.alc.length;
     $("nonCount").textContent = t.day.non.length;
     $("alcMinus").disabled = t.day.alc.length === 0;
     $("nonMinus").disabled = t.day.non.length === 0;
-    if (document.activeElement !== $("note")) $("note").value = t.day.note || "";
+    if (document.activeElement !== $("note")) $("note").value = data.draft || "";
     $("limit").value = data.limit == null ? "" : data.limit;
 
-    var w = $("warn");
-    var n = t.day.alc.length, L = data.limit;
+    var w = $("warn"), n = t.day.alc.length, L = data.limit;
     w.className = "warn";
     if (L != null && L > 0) {
       if (n >= L) { w.textContent = "Limit reached: " + n + " of " + L + " alcoholic drinks."; w.className = "warn show"; }
       else if (n >= L - 2) { w.textContent = (L - n) + " alcoholic drink" + (L - n === 1 ? "" : "s") + " left before your limit of " + L + "."; w.className = "warn show"; }
     }
 
-    var entries = t.day.alc.map(function (x) { return { t: x, k: "Alcoholic" }; })
-      .concat(t.day.non.map(function (x) { return { t: x, k: "Non-alcoholic" }; }))
-      .sort(function (a, b) { return b.t - a.t; });
     var log = $("log");
     log.innerHTML = "";
-    if (!entries.length) { var li = document.createElement("li"); li.className = "small"; li.textContent = "No drinks yet today."; log.appendChild(li); }
-    entries.forEach(function (e) {
-      var li = document.createElement("li");
-      li.textContent = fmtTime(e.t) + " — " + e.k;
-      log.appendChild(li);
-    });
-
-    var hist = $("history");
-    hist.innerHTML = "";
-    var keys = Object.keys(data.days).filter(function (k) { return k !== t.key; }).sort().reverse();
-    if (!keys.length) { var li2 = document.createElement("li"); li2.className = "small"; li2.textContent = "No previous days yet."; hist.appendChild(li2); }
-    keys.forEach(function (k) {
-      var d = data.days[k];
-      var li = document.createElement("li");
-      var head = document.createElement("div");
-      head.textContent = fmtDay(k) + ": " + d.alc.length + " alcoholic, " + d.non.length + " non-alcoholic";
-      li.appendChild(head);
-      if (d.note) { var nd = document.createElement("div"); nd.className = "hist-note"; nd.textContent = d.note; li.appendChild(nd); }
-      hist.appendChild(li);
-    });
+    var list = DC.entries(t.day);
+    if (!list.length) {
+      var li = document.createElement("li"); li.className = "small"; li.textContent = "No drinks yet today."; log.appendChild(li);
+    }
+    list.forEach(function (e) { log.appendChild(DC.entryItem(e)); });
+    if (t.day.note) {
+      var dn = document.createElement("li");
+      dn.innerHTML = '<div class="small">Day note (from earlier version)</div>';
+      var nd = document.createElement("div"); nd.className = "entry-note"; nd.textContent = t.day.note;
+      dn.appendChild(nd); log.appendChild(dn);
+    }
   }
 
   function add(kind) {
-    today().day[kind].push(Date.now());
-    save(); render();
+    var note = $("note").value.trim();
+    today().day[kind].push({ t: Date.now(), n: note });
+    data.draft = "";
+    $("note").value = "";
+    $("note").blur();
+    DC.save(data); render();
     if (navigator.vibrate) navigator.vibrate(30);
   }
+
+  // Removes the most recent drink of that kind. If the note box is empty,
+  // the removed drink's note is put back in the box so it is not lost.
   function undo(kind) {
     var arr = today().day[kind];
-    if (arr.length) { arr.pop(); save(); render(); }
+    if (!arr.length) return;
+    var removed = arr.pop();
+    if (removed.n && !$("note").value.trim()) { data.draft = removed.n; $("note").value = removed.n; }
+    DC.save(data); render();
   }
 
   $("alcPlus").addEventListener("click", function () { add("alc"); });
@@ -228,32 +165,31 @@
   $("alcMinus").addEventListener("click", function () { undo("alc"); });
   $("nonMinus").addEventListener("click", function () { undo("non"); });
 
+  // Keep an unsent note if the app is closed before a button is tapped.
   var noteTimer = null;
   $("note").addEventListener("input", function () {
-    $("saved").textContent = "Saving…";
     clearTimeout(noteTimer);
-    noteTimer = setTimeout(function () {
-      today().day.note = $("note").value;
-      $("saved").textContent = save() ? "Saved." : "Not saved.";
-    }, 400);
+    noteTimer = setTimeout(function () { data.draft = $("note").value; DC.save(data); }, 300);
   });
   $("note").addEventListener("blur", function () {
-    clearTimeout(noteTimer);
-    today().day.note = $("note").value; save(); $("saved").textContent = "Saved.";
+    clearTimeout(noteTimer); data.draft = $("note").value; DC.save(data);
   });
 
   $("limit").addEventListener("change", function () {
     var v = parseInt($("limit").value, 10);
     data.limit = isNaN(v) || v <= 0 ? null : v;
-    save(); render();
+    DC.save(data); render();
   });
 
   $("copyBtn").addEventListener("click", function () {
     var lines = ["Drink Counter export"];
     Object.keys(data.days).sort().forEach(function (k) {
       var d = data.days[k];
-      lines.push("", fmtDay(k) + " (" + k + "): " + d.alc.length + " alcoholic, " + d.non.length + " non-alcoholic");
-      if (d.note) lines.push("Note: " + d.note);
+      lines.push("", DC.fmtDay(k) + " (" + k + "): " + d.alc.length + " alcoholic, " + d.non.length + " non-alcoholic");
+      DC.entries(d).reverse().forEach(function (e) {
+        lines.push("  " + DC.fmtTime(e.t) + " " + (e.kind === "alc" ? "Alcoholic" : "Non-alcoholic") + (e.n ? " - " + e.n : ""));
+      });
+      if (d.note) lines.push("  Day note: " + d.note);
     });
     var text = lines.join("\n");
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -263,14 +199,10 @@
   });
 
   // Roll over to a new day at 6 AM: check every 30 s and whenever the app comes back to the screen.
-  setInterval(function () { if (dayKey(new Date()) !== currentKey) render(); }, 30000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+  setInterval(function () { if (DC.dayKey(new Date()) !== currentKey) render(); }, 30000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { data = DC.load(); render(); } });
 
   render();
-
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
-  }
 })();
 </script>
 </body>

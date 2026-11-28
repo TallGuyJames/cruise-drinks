@@ -4,12 +4,14 @@ A phone web app for counting drinks on a cruise drink package.
 Works on Android (no root) and iPhone. No app store needed. Works offline after the first load.
 
 ## What it does
+- A **note box above the buttons**. Type a note, tap a +1 button, and the note is saved with that drink, then the box clears.
 - Two big buttons: **Alcoholic +1** and **Non-alcoholic +1**, each with **Undo −1**.
-- The day resets at **6:00 AM** (phone's clock). Old days are kept under "Previous days".
-- A notes box per day that saves automatically.
-- A timestamped log of today's taps.
+  Undo removes the most recent drink of that type. If the note box is empty, that drink's note is put back in the box.
+- **Today's drinks**: each drink with its time and note.
+- The day resets at **6:00 AM** (phone's clock).
+- **Previous days →** opens a separate page with every past day's drinks, times, and notes.
 - Optional daily alcoholic limit with a warning when you get close.
-- "Copy all data as text" for a backup.
+- "Copy all data as text" for a backup (includes every drink's note).
 
 ## Install on your phone (after it is hosted on GitHub Pages)
 **iPhone:** open the link in **Safari** (not Chrome) → Share button → **Add to Home Screen** → Add.
