@@ -1,6 +1,6 @@
 {
-  "name": "Drink Counter",
-  "short_name": "Drinks",
+  "name": "Cruise Notebook",
+  "short_name": "Cruise Notebook",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

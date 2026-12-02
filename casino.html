@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casino · Cruise Notebook</title>
+<meta name="theme-color" content="#0b3d5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cruise Notebook">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1 class="brand">Cruise Notebook</h1>
+  </header>
+  <nav class="tabs"><a href="./">Drinks</a><a href="casino.html" class="on">Casino</a><a href="notes.html">Notes</a></nav>
+
+  <section class="card">
+    <div class="small" id="cruiseName"></div>
+    <div class="big" id="net">$0.00</div>
+    <div class="small" id="sub"></div>
+  </section>
+
+  <div class="warn" id="warn"></div>
+
+  <section class="card">
+    <h2>Add a session</h2>
+    <label class="field" for="game">Game</label>
+    <select id="game"></select>
+    <div class="two">
+      <div>
+        <label class="field" for="inn">Amount in</label>
+        <input class="inp" type="text" inputmode="decimal" id="inn" placeholder="$0.00">
+      </div>
+      <div>
+        <label class="field" for="out">Amount out</label>
+        <input class="inp" type="text" inputmode="decimal" id="out" placeholder="still playing">
+      </div>
+    </div>
+    <div class="small">Leave "Amount out" blank if you are still playing. Tap the session later to add it.</div>
+    <label class="field" for="note">Note (optional)</label>
+    <input class="inp" type="text" id="note" placeholder="e.g. Table 3, friendly dealer">
+    <button class="btn-main" id="add">Save session</button>
+  </section>
+
+  <section class="card">
+    <h2>Sessions this cruise</h2>
+    <p class="small" style="margin:-4px 0 6px">Tap a session to edit or delete it.</p>
+    <ul id="list"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Loss limit for this cruise</h2>
+    <div class="row" style="display:flex;gap:8px;align-items:center">
+      <input class="inp" type="text" inputmode="decimal" id="limit" placeholder="none" style="max-width:140px">
+      <button class="btn2" id="saveLimit">Save</button>
+    </div>
+    <p class="small">You get a warning at 80% of this amount and when you reach it. Leave blank for no warning.
+      A session marked "still playing" counts as losing its full buy-in until you enter the cash-out.</p>
+  </section>
+
+  <section class="card" id="pastCard">
+    <details>
+      <summary>Past cruises</summary>
+      <div id="past"></div>
+    </details>
+  </section>
+
+  <p class="small" style="margin-top:16px">Gambling should stay fun. If it isn't, free confidential help is available in the US at 1-800-GAMBLER.</p>
+</main>
+
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var GAMES = ["Slots", "Blackjack", "Roulette", "Craps", "Poker", "Video poker", "Baccarat", "Bingo", "Other"];
+  var data = DC.load();
+  var $ = function (id) { return document.getElementById(id); };
+
+  GAMES.forEach(function (g) { var o = document.createElement("option"); o.value = o.textContent = g; $("game").appendChild(o); });
+
+  function sessionsFor(cruiseId) {
+    return data.casino.filter(function (s) { return s.cruiseId === cruiseId; }).sort(function (a, b) { return b.t - a.t; });
+  }
+
+  function sessionItem(s) {
+    var li = document.createElement("li");
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "entry";
+    var net = s.out == null ? null : s.out - s.inn;
+    var when = new Date(s.t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + " " + DC.fmtTime(s.t);
+    b.innerHTML =
+      "<div><div><strong>" + DC.esc(s.game) + "</strong> <span class=\"small\">" + DC.esc(when) + "</span></div>" +
+      "<div class=\"small\">In " + DC.fmtMoney(s.inn) + " · Out " + (s.out == null ? "still playing" : DC.fmtMoney(s.out)) + "</div>" +
+      (s.n ? "<div class=\"entry-note\">" + DC.esc(s.n) + "</div>" : "") + "</div>" +
+      "<div style=\"text-align:right\"><div class=\"" + (net == null ? "small" : net < 0 ? "neg" : "pos") + "\" style=\"font-weight:700\">" +
+      (net == null ? "playing" : DC.fmtMoney(net, true)) + "</div><span class=\"edit-hint\">Edit</span></div>";
+    b.onclick = function () { edit(s); };
+    li.appendChild(b);
+    return li;
+  }
+
+  function render() {
+    var c = DC.currentCruise(data);
+    var t = DC.casinoTotals(data, c.id);
+    $("cruiseName").textContent = c.name + " · cruise result";
+    $("net").textContent = DC.fmtMoney(t.net, true);
+    $("net").className = "big " + (t.net < 0 ? "neg" : t.net > 0 ? "pos" : "");
+    $("sub").textContent = "In " + DC.fmtMoney(t.inn) + " · Out " + DC.fmtMoney(t.out) + " · " + t.count + " session" + (t.count === 1 ? "" : "s") +
+      (t.open ? " · " + t.open + " still playing" : "");
+    $("limit").value = c.lossLimit == null ? "" : (c.lossLimit / 100).toFixed(2);
+
+    var w = $("warn"), loss = Math.max(0, -t.net), L = c.lossLimit;
+    w.className = "warn";
+    if (L) {
+      if (loss >= L) { w.textContent = "Loss limit reached: down " + DC.fmtMoney(loss) + " of your " + DC.fmtMoney(L) + " limit."; w.className = "warn show bad"; }
+      else if (loss >= L * 0.8) { w.textContent = "Close to your loss limit: down " + DC.fmtMoney(loss) + " of " + DC.fmtMoney(L) + ". " + DC.fmtMoney(L - loss) + " left."; w.className = "warn show"; }
+    }
+
+    var ul = $("list");
+    ul.innerHTML = "";
+    var list = sessionsFor(c.id);
+    if (!list.length) { var li = document.createElement("li"); li.className = "small"; li.textContent = "No sessions yet this cruise."; ul.appendChild(li); }
+    list.forEach(function (s) { ul.appendChild(sessionItem(s)); });
+
+    var past = $("past");
+    past.innerHTML = "";
+    var others = DC.cruisesNewestFirst(data).filter(function (x) { return x.id !== c.id; });
+    $("pastCard").style.display = others.length ? "" : "none";
+    others.forEach(function (x) {
+      var tt = DC.casinoTotals(data, x.id);
+      var h = document.createElement("h3");
+      h.className = "cruise-head";
+      h.textContent = x.name + ": " + DC.fmtMoney(tt.net, true) + " (" + tt.count + " session" + (tt.count === 1 ? "" : "s") + ")";
+      past.appendChild(h);
+      var pul = document.createElement("ul");
+      sessionsFor(x.id).forEach(function (s) { pul.appendChild(sessionItem(s)); });
+      past.appendChild(pul);
+    });
+  }
+
+  function checkAmounts(inn, out) {
+    if (inn == null || isNaN(inn)) { alert("Enter the amount in, like 100 or 25.50."); return false; }
+    if (out != null && isNaN(out)) { alert("Amount out must be a number like 80 or 12.50, or blank if still playing."); return false; }
+    return true;
+  }
+
+  $("add").addEventListener("click", function () {
+    var inn = DC.parseMoney($("inn").value), out = DC.parseMoney($("out").value);
+    if (!checkAmounts(inn, out)) return;
+    data.casino.push({ id: DC.newId(), cruiseId: DC.currentCruise(data).id, t: Date.now(),
+      game: $("game").value, inn: inn, out: out, n: $("note").value.trim() });
+    DC.save(data);
+    $("inn").value = ""; $("out").value = ""; $("note").value = "";
+    render();
+  });
+
+  function edit(s) {
+    DC.form({
+      title: "Edit session",
+      fields: [
+        { name: "game", label: "Game", type: "select", value: s.game, options: GAMES.map(function (g) { return { value: g, label: g }; }) },
+        { name: "inn", label: "Amount in", type: "money", value: s.inn },
+        { name: "out", label: "Amount out", type: "money", value: s.out, placeholder: "still playing", hint: "Leave blank if still playing." },
+        { name: "t", label: "Date and time", type: "datetime", value: s.t },
+        { name: "cruiseId", label: "Cruise", type: "select", value: s.cruiseId,
+          options: DC.cruisesNewestFirst(data).map(function (c) { return { value: c.id, label: c.name }; }) },
+        { name: "n", label: "Note", type: "textarea", value: s.n }
+      ],
+      onSave: function (v) {
+        if (!checkAmounts(v.inn, v.out)) return false;
+        if (isNaN(v.t)) { alert("Please enter a date and time."); return false; }
+        s.game = v.game; s.inn = v.inn; s.out = v.out; s.t = v.t; s.cruiseId = v.cruiseId; s.n = v.n;
+        DC.save(data); render();
+      },
+      onDelete: function () {
+        data.casino = data.casino.filter(function (x) { return x.id !== s.id; });
+        DC.save(data); render();
+      }
+    });
+  }
+
+  $("saveLimit").addEventListener("click", function () {
+    var v = DC.parseMoney($("limit").value);
+    if (v != null && (isNaN(v) || v <= 0)) { alert("Enter an amount like 200, or leave blank for no limit."); return; }
+    DC.currentCruise(data).lossLimit = v;
+    DC.save(data); render();
+  });
+
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { data = DC.load(); render(); } });
+  render();
+})();
+</script>
+</body>
+</html>

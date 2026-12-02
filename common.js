@@ -1,6 +1,7 @@
-// Shared storage, formatting and the edit window for index.html and history.html.
+// Cruise Notebook: shared storage, formatting, cruises and edit windows for every page.
 (function () {
   "use strict";
+  // Storage key kept from the "Drink Counter" days so existing data is not lost. Do not change it.
   var KEY = "drinkCounter.v1";
   var RESET_HOUR = 6;
 
@@ -20,15 +21,29 @@
         }).sort(function (a, b) { return a.t - b.t; });
       });
     });
+    d.cruises = d.cruises || [];
+    d.casino = d.casino || [];
+    d.staff = d.staff || [];
+    d.ideas = d.ideas || [];
+    if (!d.cruises.length) {
+      // First run of this version: one cruise starting on the earliest recorded day (or today).
+      var keys = Object.keys(d.days).sort();
+      d.cruises.push({ id: newId(), name: "My cruise", start: keys[0] || dayKey(new Date()), lossLimit: null });
+    }
     return d;
   }
 
   function load() {
     try {
       var d = JSON.parse(localStorage.getItem(KEY));
-      if (d && d.days) return normalize(d);
+      if (d && d.days) {
+        var hadCruises = !!(d.cruises && d.cruises.length);
+        normalize(d);
+        if (!hadCruises) save(d); // keep the auto-created first cruise so its id stays the same
+        return d;
+      }
     } catch (e) {}
-    return { days: {}, limit: null, draft: "" };
+    return normalize({ days: {}, limit: null, draft: "" });
   }
 
   function save(data) {
@@ -203,9 +218,177 @@
     dlg.showModal();
   }
 
+
+  // ---------- Cruises ----------
+
+  // The current cruise is the one with the latest start date.
+  function currentCruise(data) {
+    return data.cruises.slice().sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; }).pop();
+  }
+  // The cruise a drink-day belongs to: the latest cruise that started on or before it.
+  function cruiseForDay(data, key) {
+    var best = null;
+    data.cruises.forEach(function (c) { if (c.start <= key && (!best || c.start >= best.start)) best = c; });
+    return best;
+  }
+  function cruiseById(data, id) {
+    for (var i = 0; i < data.cruises.length; i++) if (data.cruises[i].id === id) return data.cruises[i];
+    return null;
+  }
+  function cruisesNewestFirst(data) {
+    return data.cruises.slice().sort(function (a, b) { return a.start < b.start ? 1 : a.start > b.start ? -1 : 0; });
+  }
+
+  // ---------- Money (stored as whole cents) ----------
+
+  function parseMoney(v) {
+    v = String(v == null ? "" : v).replace(/[$,\s]/g, "");
+    if (v === "") return null;
+    if (!/^\d+(\.\d{0,2})?$/.test(v)) return NaN;
+    return Math.round(parseFloat(v) * 100);
+  }
+  function fmtMoney(c, signed) {
+    var s = "$" + (Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (c < 0) return "−" + s;
+    return signed && c > 0 ? "+" + s : s;
+  }
+  function moneyInput(c) { return c == null ? "" : (c / 100).toFixed(2); }
+
+  function casinoTotals(data, cruiseId) {
+    var t = { inn: 0, out: 0, net: 0, open: 0, count: 0 };
+    data.casino.forEach(function (s) {
+      if (s.cruiseId !== cruiseId) return;
+      t.count++;
+      t.inn += s.inn;
+      if (s.out == null) t.open++; else t.out += s.out;
+    });
+    t.net = t.out - t.inn; // a session still being played counts as losing its full buy-in
+    return t;
+  }
+
+  // ---------- Generic form window ----------
+  // opts: { title, fields: [{ name, label, type: text|textarea|money|select|datetime|date, value, options, placeholder, hint }],
+  //         onSave(values) -> true to close, onDelete() (optional), deleteLabel }
+  function form(opts) {
+    var d = document.createElement("dialog");
+    d.className = "editor";
+    var f = document.createElement("form");
+    var h = document.createElement("h2");
+    h.textContent = opts.title;
+    f.appendChild(h);
+    var inputs = {};
+    opts.fields.forEach(function (fd, i) {
+      var id = "f" + i + "_" + fd.name;
+      var lab = document.createElement("label");
+      lab.htmlFor = id;
+      lab.textContent = fd.label;
+      f.appendChild(lab);
+      var el;
+      if (fd.type === "textarea") { el = document.createElement("textarea"); el.rows = 3; }
+      else if (fd.type === "select") {
+        el = document.createElement("select");
+        fd.options.forEach(function (o) {
+          var op = document.createElement("option");
+          op.value = o.value; op.textContent = o.label; el.appendChild(op);
+        });
+      } else {
+        el = document.createElement("input");
+        el.type = fd.type === "datetime" ? "datetime-local" : fd.type === "date" ? "date" : "text";
+        if (fd.type === "money") el.inputMode = "decimal";
+      }
+      el.id = id;
+      if (fd.placeholder) el.placeholder = fd.placeholder;
+      el.value = fd.type === "datetime" ? toLocalInput(fd.value) : fd.type === "money" ? moneyInput(fd.value) : (fd.value == null ? "" : fd.value);
+      f.appendChild(el);
+      if (fd.hint) { var hn = document.createElement("div"); hn.className = "small"; hn.textContent = fd.hint; f.appendChild(hn); }
+      inputs[fd.name] = { el: el, fd: fd };
+    });
+    var act = document.createElement("div");
+    act.className = "ed-actions";
+    if (opts.onDelete) {
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "btn2 danger"; del.textContent = opts.deleteLabel || "Delete";
+      del.onclick = function () {
+        if (!confirm("Delete this? This cannot be undone.")) return;
+        opts.onDelete(); d.close();
+      };
+      act.appendChild(del);
+    }
+    var sp = document.createElement("span"); sp.style.flex = "1"; act.appendChild(sp);
+    var cancel = document.createElement("button");
+    cancel.type = "button"; cancel.className = "btn2"; cancel.textContent = "Cancel";
+    cancel.onclick = function () { d.close(); };
+    var ok = document.createElement("button");
+    ok.type = "submit"; ok.className = "btn2 primary"; ok.textContent = "Save";
+    act.appendChild(cancel); act.appendChild(ok);
+    f.appendChild(act);
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var vals = {};
+      for (var k in inputs) {
+        var x = inputs[k], v = x.el.value;
+        if (x.fd.type === "money") v = parseMoney(v);
+        else if (x.fd.type === "datetime") v = fromLocalInput(v);
+        else if (typeof v === "string") v = v.trim();
+        vals[k] = v;
+      }
+      if (opts.onSave(vals) !== false) d.close();
+    };
+    d.appendChild(f);
+    d.addEventListener("close", function () { d.remove(); });
+    document.body.appendChild(d);
+    d.showModal();
+  }
+
+  // ---------- Backup text ----------
+
+  function exportText(data) {
+    var L = ["Cruise Notebook export"];
+    cruisesNewestFirst(data).forEach(function (c) {
+      L.push("", "=== " + c.name + " (started " + c.start + ") ===");
+      var t = casinoTotals(data, c.id);
+      if (t.count) {
+        L.push("Casino: in " + fmtMoney(t.inn) + ", out " + fmtMoney(t.out) + ", result " + fmtMoney(t.net, true));
+        data.casino.filter(function (s) { return s.cruiseId === c.id; }).sort(function (a, b) { return a.t - b.t; }).forEach(function (s) {
+          L.push("  " + new Date(s.t).toLocaleString() + " " + s.game + ": in " + fmtMoney(s.inn) + ", out " +
+            (s.out == null ? "still playing" : fmtMoney(s.out)) + (s.n ? " - " + s.n : ""));
+        });
+      }
+      data.staff.filter(function (s) { return s.cruiseId === c.id; }).forEach(function (s) {
+        L.push("Staff: " + [s.name, s.role, s.where].filter(Boolean).join(", ") + (s.n ? " - " + s.n : ""));
+      });
+    });
+    if (data.ideas.length) {
+      L.push("", "=== Next cruise ideas ===");
+      data.ideas.forEach(function (i) { L.push((i.done ? "[x] " : "[ ] ") + i.text); });
+    }
+    L.push("", "=== Drinks ===");
+    Object.keys(data.days).sort().forEach(function (k) {
+      var d = data.days[k];
+      L.push(fmtDay(k) + " (" + k + "): " + d.alc.length + " alcoholic, " + d.non.length + " non-alcoholic");
+      entries(d).reverse().forEach(function (e) {
+        L.push("  " + fmtTime(e.t) + " " + (e.kind === "alc" ? "Alcoholic" : "Non-alcoholic") + (e.n ? " - " + e.n : ""));
+      });
+      if (d.note) L.push("  Day note: " + d.note);
+    });
+    return L.join("\n");
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { alert("Copied. Paste it into Notes or a message to keep a backup."); },
+        function () { prompt("Copy this text:", text); });
+    } else { prompt("Copy this text:", text); }
+  }
+
+  function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : s; return d.innerHTML; }
+
   window.DC = {
     load: load, save: save, dayKey: dayKey, fmtDay: fmtDay, fmtTime: fmtTime,
-    entries: entries, entryItem: entryItem, newDrink: newDrink, openEditor: openEditor
+    entries: entries, entryItem: entryItem, newDrink: newDrink, openEditor: openEditor,
+    newId: newId, currentCruise: currentCruise, cruiseForDay: cruiseForDay, cruiseById: cruiseById,
+    cruisesNewestFirst: cruisesNewestFirst, parseMoney: parseMoney, fmtMoney: fmtMoney, casinoTotals: casinoTotals,
+    form: form, exportText: exportText, copyText: copyText, esc: esc
   };
 
   if ("serviceWorker" in navigator) {

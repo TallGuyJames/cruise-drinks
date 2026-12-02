@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Drink Counter</title>
+<title>Cruise Notebook</title>
 <meta name="theme-color" content="#0b3d5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Drinks">
+<meta name="apple-mobile-web-app-title" content="Cruise Notebook">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -27,8 +27,6 @@
   .non .plus { background: var(--non); }
   .plus:active { transform: scale(.97); }
   .minus { min-height: 40px; background: transparent; border: 1px solid var(--line); color: var(--muted); }
-  .warn { display: none; background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 12px; margin-top: 12px; font-weight: 600; }
-  .warn.show { display: block; }
   .note-card { margin-top: 12px; }
   .note-card label { font-weight: 600; display: block; margin-bottom: 6px; }
   textarea { width: 100%; min-height: 64px; font: inherit; font-size: 16px; color: var(--text); background: var(--card);
@@ -36,15 +34,15 @@
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   input[type=number] { width: 80px; font-size: 16px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line);
     background: var(--bg); color: var(--text); }
-  details summary { cursor: pointer; font-weight: 600; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Drink Counter</h1>
+    <h1 class="brand">Cruise Notebook</h1>
     <div class="day"><div id="dayLabel"></div><div class="small">Resets 6:00 AM</div></div>
   </header>
+  <nav class="tabs"><a href="./" class="on">Drinks</a><a href="casino.html">Casino</a><a href="notes.html">Notes</a></nav>
 
   <div class="note-card">
     <label for="note">Note for next drink (optional)</label>
@@ -80,13 +78,22 @@
   <section class="card">
     <details>
       <summary>Settings &amp; backup</summary>
+      <h2 style="margin-top:12px">Cruise</h2>
+      <div id="cruiseInfo"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn2" id="editCruise">Edit cruise</button>
+        <button class="btn2" id="newCruise">Start new cruise</button>
+      </div>
+      <p class="small">Casino totals, staff notes and Previous days are grouped by cruise. Tap "Start new cruise" on the first day of your next trip.</p>
+      <ul id="allCruises"></ul>
+      <h2 style="margin-top:12px">Drinks</h2>
       <div style="margin-top:10px" class="row">
         <label for="limit">Daily alcoholic limit:</label>
         <input type="number" id="limit" min="0" inputmode="numeric" placeholder="none">
       </div>
       <p class="small">Check your package terms for the real limit. Leave blank for no warning.</p>
       <div class="row">
-        <button class="btn2" id="copyBtn">Copy all data as text</button>
+        <button class="btn2" id="copyBtn">Copy all data as text (backup)</button>
       </div>
       <p class="small">Data is stored only on this phone. Deleting the app or clearing browser data erases it.
         Day resets at 6:00 AM using this phone's clock.</p>
@@ -185,22 +192,60 @@
     DC.save(data); render();
   });
 
-  $("copyBtn").addEventListener("click", function () {
-    var lines = ["Drink Counter export"];
-    Object.keys(data.days).sort().forEach(function (k) {
-      var d = data.days[k];
-      lines.push("", DC.fmtDay(k) + " (" + k + "): " + d.alc.length + " alcoholic, " + d.non.length + " non-alcoholic");
-      DC.entries(d).reverse().forEach(function (e) {
-        lines.push("  " + DC.fmtTime(e.t) + " " + (e.kind === "alc" ? "Alcoholic" : "Non-alcoholic") + (e.n ? " - " + e.n : ""));
-      });
-      if (d.note) lines.push("  Day note: " + d.note);
+  $("copyBtn").addEventListener("click", function () { DC.copyText(DC.exportText(data)); });
+
+  // ---------- Cruises ----------
+  function editCruise(c) {
+    DC.form({
+      title: "Edit cruise",
+      fields: [
+        { name: "name", label: "Cruise name", type: "text", value: c.name, placeholder: "e.g. Caribbean, Dec 2026" },
+        { name: "start", label: "First day", type: "date", value: c.start,
+          hint: "Drink days from this date on belong to this cruise (until the next cruise starts)." }
+      ],
+      onSave: function (v) {
+        if (!v.name) { alert("Please enter a name."); return false; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.start)) { alert("Please pick a date."); return false; }
+        c.name = v.name; c.start = v.start;
+        DC.save(data); renderCruises();
+      }
     });
-    var text = lines.join("\n");
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { alert("Copied. Paste it into Notes or a message to keep a backup."); },
-        function () { prompt("Copy this text:", text); });
-    } else { prompt("Copy this text:", text); }
+  }
+  function renderCruises() {
+    var c = DC.currentCruise(data);
+    $("cruiseInfo").innerHTML = "<strong>" + DC.esc(c.name) + "</strong> <span class=\"small\">since " + DC.esc(DC.fmtDay(c.start)) + "</span>";
+    var ul = $("allCruises");
+    ul.innerHTML = "";
+    var all = DC.cruisesNewestFirst(data);
+    if (all.length < 2) return;
+    all.forEach(function (x) {
+      var li = document.createElement("li");
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "entry";
+      b.innerHTML = "<span>" + DC.esc(x.name) + " <span class=\"small\">from " + DC.esc(DC.fmtDay(x.start)) + "</span></span><span class=\"edit-hint\">Edit</span>";
+      b.onclick = function () { editCruise(x); };
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  $("editCruise").addEventListener("click", function () { editCruise(DC.currentCruise(data)); });
+  $("newCruise").addEventListener("click", function () {
+    var prev = DC.currentCruise(data);
+    DC.form({
+      title: "Start new cruise",
+      fields: [
+        { name: "name", label: "Cruise name", type: "text", value: "", placeholder: "e.g. Alaska, June 2027" },
+        { name: "start", label: "First day", type: "date", value: DC.dayKey(new Date()) }
+      ],
+      onSave: function (v) {
+        if (!v.name) { alert("Please enter a name."); return false; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.start)) { alert("Please pick a date."); return false; }
+        if (v.start <= prev.start) { alert("The new cruise must start after " + prev.name + " started (" + DC.fmtDay(prev.start) + ")."); return false; }
+        data.cruises.push({ id: DC.newId(), name: v.name, start: v.start, lossLimit: prev.lossLimit });
+        DC.save(data); renderCruises();
+      }
+    });
   });
+  renderCruises();
 
   // Roll over to a new day at 6 AM: check every 30 s and whenever the app comes back to the screen.
   setInterval(function () { if (DC.dayKey(new Date()) !== currentKey) render(); }, 30000);

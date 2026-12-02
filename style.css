@@ -54,3 +54,29 @@ dialog.editor input[type=datetime-local], dialog.editor textarea { width: 100%; 
 .ed-actions { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
 .btn2.primary { background: var(--non); color: #fff; border-color: var(--non); }
 .btn2.danger { color: var(--alc); border-color: var(--alc); }
+
+/* Top tabs */
+.brand { font-size: 1.2rem; font-weight: 700; margin: 0; }
+nav.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+nav.tabs a { text-align: center; padding: 10px 4px; border-radius: 10px; text-decoration: none; color: var(--muted); font-weight: 600; }
+nav.tabs a.on { background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Form fields on pages and in edit windows */
+.field { display: block; font-weight: 600; margin: 10px 0 6px; }
+.inp, dialog.editor input[type=text], dialog.editor input[type=date], dialog.editor select,
+.card select, .card input[type=text] {
+  width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.card textarea { width: 100%; min-height: 64px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-main { width: 100%; min-height: 52px; margin-top: 12px; background: var(--non); color: #fff; font-weight: 700; font-size: 1.05rem; }
+.warn { display: none; background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 12px; margin-top: 12px; font-weight: 600; }
+.warn.show { display: block; }
+.warn.bad { background: var(--alc-soft); color: var(--alc); }
+.pos { color: var(--non); }
+.neg { color: var(--alc); }
+.big { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cruise-head { margin: 18px 0 0; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+details summary { cursor: pointer; font-weight: 600; }

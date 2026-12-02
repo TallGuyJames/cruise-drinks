@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Previous Days</title>
+<title>Previous days · Cruise Notebook</title>
 <meta name="theme-color" content="#0b3d5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -53,8 +53,18 @@
       box.appendChild(hint);
     }
 
+    var lastCruise = "";
     keys.forEach(function (k) {
       var d = data.days[k];
+      var c = DC.cruiseForDay(data, k);
+      var cname = c ? c.name : "Before your first cruise";
+      if (cname !== lastCruise) {
+        var ch = document.createElement("h3");
+        ch.className = "cruise-head";
+        ch.textContent = cname;
+        box.appendChild(ch);
+        lastCruise = cname;
+      }
       var card = document.createElement("section");
       card.className = "card";
 
