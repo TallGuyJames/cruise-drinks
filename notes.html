@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notes · Cruise Notebook</title>
+<meta name="theme-color" content="#0b3d5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cruise Notebook">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  .idea { display: flex; align-items: center; gap: 10px; }
+  .idea input[type=checkbox] { width: 24px; height: 24px; flex: none; }
+  .idea.done .entry > div:first-child { text-decoration: line-through; color: var(--muted); }
+  .add-row { display: flex; gap: 8px; }
+  .add-row .btn2 { flex: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 class="brand">Cruise Notebook</h1>
+  </header>
+  <nav class="tabs"><a href="./">Drinks</a><a href="casino.html">Casino</a><a href="notes.html" class="on">Notes</a></nav>
+
+  <section class="card">
+    <h2>Next cruise ideas</h2>
+    <p class="small" style="margin:-4px 0 8px">Kept across all cruises. Tick the box when done. Tap the text to edit or delete.</p>
+    <div class="add-row">
+      <input class="inp" type="text" id="idea" placeholder="e.g. Book a balcony on the port side">
+      <button class="btn2" id="addIdea">Add</button>
+    </div>
+    <ul id="ideas" style="margin-top:8px"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Staff we enjoyed</h2>
+    <div class="two">
+      <div><label class="field" for="sName">Name</label><input class="inp" type="text" id="sName" placeholder="e.g. Maria"></div>
+      <div><label class="field" for="sRole">Role</label><input class="inp" type="text" id="sRole" placeholder="e.g. Bartender"></div>
+    </div>
+    <label class="field" for="sWhere">Where on the ship</label>
+    <input class="inp" type="text" id="sWhere" placeholder="e.g. Pool bar, deck 11">
+    <label class="field" for="sNote">Note</label>
+    <textarea id="sNote" placeholder="e.g. Remembered our order, from the Philippines"></textarea>
+    <button class="btn-main" id="addStaff">Save staff note</button>
+  </section>
+
+  <section class="card">
+    <h2>Staff notes</h2>
+    <p class="small" style="margin:-4px 0 6px">Kept across all cruises, grouped by cruise. Tap one to edit or delete it.</p>
+    <div id="staff"></div>
+  </section>
+</main>
+
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var data = DC.load();
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- Ideas ----------
+  function renderIdeas() {
+    var ul = $("ideas");
+    ul.innerHTML = "";
+    if (!data.ideas.length) { var e = document.createElement("li"); e.className = "small"; e.textContent = "No ideas yet."; ul.appendChild(e); }
+    // Not-done first, then done; each in the order added.
+    data.ideas.filter(function (i) { return !i.done; }).concat(data.ideas.filter(function (i) { return i.done; })).forEach(function (i) {
+      var li = document.createElement("li");
+      li.className = "idea" + (i.done ? " done" : "");
+      var cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = !!i.done; cb.setAttribute("aria-label", "Done");
+      cb.onchange = function () { i.done = cb.checked; DC.save(data); renderIdeas(); };
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "entry";
+      b.innerHTML = "<div>" + DC.esc(i.text) + "</div><span class=\"edit-hint\">Edit</span>";
+      b.onclick = function () {
+        DC.form({
+          title: "Edit idea",
+          fields: [{ name: "text", label: "Idea", type: "textarea", value: i.text }],
+          onSave: function (v) { if (!v.text) { alert("Type something, or use Delete."); return false; } i.text = v.text; DC.save(data); renderIdeas(); },
+          onDelete: function () { data.ideas = data.ideas.filter(function (x) { return x.id !== i.id; }); DC.save(data); renderIdeas(); }
+        });
+      };
+      li.appendChild(cb); li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  function addIdea() {
+    var v = $("idea").value.trim();
+    if (!v) return;
+    data.ideas.push({ id: DC.newId(), text: v, done: false, t: Date.now() });
+    DC.save(data); $("idea").value = ""; renderIdeas();
+  }
+  $("addIdea").addEventListener("click", addIdea);
+  $("idea").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addIdea(); } });
+
+  // ---------- Staff ----------
+  function renderStaff() {
+    var box = $("staff");
+    box.innerHTML = "";
+    if (!data.staff.length) { var p = document.createElement("p"); p.className = "small"; p.textContent = "No staff notes yet."; box.appendChild(p); return; }
+    DC.cruisesNewestFirst(data).forEach(function (c) {
+      var list = data.staff.filter(function (s) { return s.cruiseId === c.id; }).sort(function (a, b) { return b.t - a.t; });
+      if (!list.length) return;
+      var h = document.createElement("h3"); h.className = "cruise-head"; h.textContent = c.name; box.appendChild(h);
+      var ul = document.createElement("ul");
+      list.forEach(function (s) {
+        var li = document.createElement("li");
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "entry";
+        var sub = [s.role, s.where].filter(Boolean).join(" · ");
+        b.innerHTML = "<div><div><strong>" + DC.esc(s.name || "(no name)") + "</strong></div>" +
+          (sub ? "<div class=\"small\">" + DC.esc(sub) + "</div>" : "") +
+          (s.n ? "<div class=\"entry-note\">" + DC.esc(s.n) + "</div>" : "") + "</div><span class=\"edit-hint\">Edit</span>";
+        b.onclick = function () { editStaff(s); };
+        li.appendChild(b); ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    });
+  }
+  function editStaff(s) {
+    DC.form({
+      title: "Edit staff note",
+      fields: [
+        { name: "name", label: "Name", type: "text", value: s.name },
+        { name: "role", label: "Role", type: "text", value: s.role },
+        { name: "where", label: "Where on the ship", type: "text", value: s.where },
+        { name: "cruiseId", label: "Cruise", type: "select", value: s.cruiseId,
+          options: DC.cruisesNewestFirst(data).map(function (c) { return { value: c.id, label: c.name }; }) },
+        { name: "n", label: "Note", type: "textarea", value: s.n }
+      ],
+      onSave: function (v) {
+        if (!v.name && !v.n) { alert("Enter a name or a note, or use Delete."); return false; }
+        s.name = v.name; s.role = v.role; s.where = v.where; s.cruiseId = v.cruiseId; s.n = v.n;
+        DC.save(data); renderStaff();
+      },
+      onDelete: function () { data.staff = data.staff.filter(function (x) { return x.id !== s.id; }); DC.save(data); renderStaff(); }
+    });
+  }
+  $("addStaff").addEventListener("click", function () {
+    var s = { id: DC.newId(), cruiseId: DC.currentCruise(data).id, t: Date.now(),
+      name: $("sName").value.trim(), role: $("sRole").value.trim(), where: $("sWhere").value.trim(), n: $("sNote").value.trim() };
+    if (!s.name && !s.n) { alert("Enter at least a name or a note."); return; }
+    data.staff.push(s);
+    DC.save(data);
+    ["sName", "sRole", "sWhere", "sNote"].forEach(function (id) { $(id).value = ""; });
+    renderStaff();
+  });
+
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { data = DC.load(); renderIdeas(); renderStaff(); } });
+  renderIdeas();
+  renderStaff();
+})();
+</script>
+</body>
+</html>
