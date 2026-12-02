@@ -32,3 +32,25 @@ li:first-child { border-top: 0; }
 .tag.alc { color: var(--alc); }
 .tag.non { color: var(--non); }
 .entry-note { color: var(--muted); white-space: pre-wrap; margin-top: 2px; }
+
+/* Tappable drink rows */
+button.entry { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  text-align: left; background: transparent; color: var(--text); padding: 4px 0; border-radius: 8px; font-size: .95rem; }
+.edit-hint { color: var(--muted); font-size: .8rem; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+
+/* Edit window */
+dialog.editor { width: min(92vw, 440px); border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+  background: var(--card); color: var(--text); }
+dialog.editor::backdrop { background: rgba(0,0,0,.5); }
+dialog.editor h2 { margin-top: 0; }
+dialog.editor label { display: block; font-weight: 600; margin: 12px 0 6px; }
+dialog.editor input[type=datetime-local], dialog.editor textarea { width: 100%; font: inherit; font-size: 16px; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.kind-pick { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kind-pick legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.kind-pick .pick { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font-weight: 600; }
+.kind-pick .pick.alc { color: var(--alc); }
+.kind-pick .pick.non { color: var(--non); }
+.ed-actions { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
+.btn2.primary { background: var(--non); color: #fff; border-color: var(--non); }
+.btn2.danger { color: var(--alc); border-color: var(--alc); }

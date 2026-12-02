@@ -1,6 +1,6 @@
 // Caches the app so it opens with no internet (e.g. at sea).
 // Bump VERSION whenever you change any file so phones pick up the update.
-var VERSION = "drink-counter-v2";
+var VERSION = "drink-counter-v3";
 var FILES = ["./", "index.html", "history.html", "common.js", "style.css", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", function (e) {

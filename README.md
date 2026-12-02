@@ -8,6 +8,8 @@ Works on Android (no root) and iPhone. No app store needed. Works offline after 
 - Two big buttons: **Alcoholic +1** and **Non-alcoholic +1**, each with **Undo −1**.
   Undo removes the most recent drink of that type. If the note box is empty, that drink's note is put back in the box.
 - **Today's drinks**: each drink with its time and note.
+- **Edit any drink**: tap it (today or on Previous days) to change its type, date/time or note, or delete it.
+  Changing the time to a different day moves the drink to that day.
 - The day resets at **6:00 AM** (phone's clock).
 - **Previous days →** opens a separate page with every past day's drinks, times, and notes.
 - Optional daily alcoholic limit with a warning when you get close.

@@ -71,6 +71,7 @@
 
   <section class="card">
     <h2>Today's drinks</h2>
+    <p class="small" style="margin:-4px 0 6px">Tap a drink to edit or delete it.</p>
     <ul id="log"></ul>
   </section>
 
@@ -131,7 +132,7 @@
     if (!list.length) {
       var li = document.createElement("li"); li.className = "small"; li.textContent = "No drinks yet today."; log.appendChild(li);
     }
-    list.forEach(function (e) { log.appendChild(DC.entryItem(e)); });
+    list.forEach(function (e) { log.appendChild(DC.entryItem(e, edit)); });
     if (t.day.note) {
       var dn = document.createElement("li");
       dn.innerHTML = '<div class="small">Day note (from earlier version)</div>';
@@ -140,9 +141,12 @@
     }
   }
 
+  // Tap a drink in the list to change its type, date/time or note, or delete it.
+  function edit(e) { DC.openEditor(data, e.id, render); }
+
   function add(kind) {
     var note = $("note").value.trim();
-    today().day[kind].push({ t: Date.now(), n: note });
+    today().day[kind].push(DC.newDrink(note));
     data.draft = "";
     $("note").value = "";
     $("note").blur();

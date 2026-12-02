@@ -33,49 +33,61 @@
 (function () {
   "use strict";
   var data = DC.load();
-  var todayKey = DC.dayKey(new Date());
   var box = document.getElementById("days");
 
-  var keys = Object.keys(data.days).filter(function (k) { return k !== todayKey; }).sort().reverse();
-  if (!keys.length) {
-    var empty = document.createElement("section");
-    empty.className = "card small";
-    empty.textContent = "No previous days yet. Days move here at 6:00 AM.";
-    box.appendChild(empty);
+  function edit(e) { DC.openEditor(data, e.id, render); }
+
+  function render() {
+    var todayKey = DC.dayKey(new Date());
+    box.innerHTML = "";
+    var keys = Object.keys(data.days).filter(function (k) { return k !== todayKey; }).sort().reverse();
+    if (!keys.length) {
+      var empty = document.createElement("section");
+      empty.className = "card small";
+      empty.textContent = "No previous days yet. Days move here at 6:00 AM.";
+      box.appendChild(empty);
+    } else {
+      var hint = document.createElement("p");
+      hint.className = "small";
+      hint.textContent = "Tap a drink to edit or delete it.";
+      box.appendChild(hint);
+    }
+
+    keys.forEach(function (k) {
+      var d = data.days[k];
+      var card = document.createElement("section");
+      card.className = "card";
+
+      var head = document.createElement("div");
+      head.className = "day-head";
+      var h2 = document.createElement("h2");
+      h2.textContent = DC.fmtDay(k);
+      var totals = document.createElement("div");
+      totals.className = "totals";
+      totals.innerHTML = '<span class="alc"></span> alc · <span class="non"></span> non';
+      totals.querySelector(".alc").textContent = d.alc.length;
+      totals.querySelector(".non").textContent = d.non.length;
+      head.appendChild(h2); head.appendChild(totals);
+      card.appendChild(head);
+
+      var ul = document.createElement("ul");
+      var list = DC.entries(d).reverse(); // oldest first reads like a day
+      if (!list.length) {
+        var li = document.createElement("li"); li.className = "small"; li.textContent = "No drinks."; ul.appendChild(li);
+      }
+      list.forEach(function (e) { ul.appendChild(DC.entryItem(e, edit)); });
+      if (d.note) {
+        var dn = document.createElement("li");
+        dn.innerHTML = '<div class="small">Day note</div>';
+        var nd = document.createElement("div"); nd.className = "entry-note"; nd.textContent = d.note;
+        dn.appendChild(nd); ul.appendChild(dn);
+      }
+      card.appendChild(ul);
+      box.appendChild(card);
+    });
   }
 
-  keys.forEach(function (k) {
-    var d = data.days[k];
-    var card = document.createElement("section");
-    card.className = "card";
-
-    var head = document.createElement("div");
-    head.className = "day-head";
-    var h2 = document.createElement("h2");
-    h2.textContent = DC.fmtDay(k);
-    var totals = document.createElement("div");
-    totals.className = "totals";
-    totals.innerHTML = '<span class="alc"></span> alc · <span class="non"></span> non';
-    totals.querySelector(".alc").textContent = d.alc.length;
-    totals.querySelector(".non").textContent = d.non.length;
-    head.appendChild(h2); head.appendChild(totals);
-    card.appendChild(head);
-
-    var ul = document.createElement("ul");
-    var list = DC.entries(d).reverse(); // oldest first reads like a day
-    if (!list.length) {
-      var li = document.createElement("li"); li.className = "small"; li.textContent = "No drinks."; ul.appendChild(li);
-    }
-    list.forEach(function (e) { ul.appendChild(DC.entryItem(e)); });
-    if (d.note) {
-      var dn = document.createElement("li");
-      dn.innerHTML = '<div class="small">Day note</div>';
-      var nd = document.createElement("div"); nd.className = "entry-note"; nd.textContent = d.note;
-      dn.appendChild(nd); ul.appendChild(dn);
-    }
-    card.appendChild(ul);
-    box.appendChild(card);
-  });
+  render();
 })();
 </script>
 </body>
