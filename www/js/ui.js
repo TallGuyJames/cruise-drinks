@@ -23,6 +23,10 @@ export const $ = (id) => document.getElementById(id);
 
 // Loads state, runs the first-run gate, configures stats. Every page calls this first.
 export async function boot() {
+  // Browser / home-screen version only: cache the app for offline use. The Android app ships its files.
+  if ("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.()) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
   let state = await store.load();
   const gated = await ensureFirstRun(state);
   if (gated !== state) { state = gated; await store.save(state); }
