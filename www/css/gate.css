@@ -1,0 +1,32 @@
+/* First-run gate (www/js/gate.js). Uses the colour variables from style.css. */
+html.gate-open, html.gate-open body { overflow: hidden; }
+
+.gate {
+  position: fixed; inset: 0; z-index: 1000; overflow-y: auto;
+  background: var(--bg); color: var(--text);
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+.gate-card {
+  max-width: 520px; margin: 0 auto; background: var(--card);
+  border: 1px solid var(--line); border-radius: 16px; padding: 18px 16px;
+}
+.gate h1 { font-size: 1.35rem; margin: 0 0 4px; }
+.gate h1:focus { outline: none; }
+.gate h2 { font-size: 1.05rem; margin: 18px 0 6px; }
+.gate p { margin: 6px 0; line-height: 1.45; }
+.gate a { color: var(--non); font-weight: 600; }
+.gate-sub { font-weight: 700; margin-top: 10px; }
+.gate-list { list-style: disc; padding-left: 20px; margin: 4px 0 8px; }
+.gate-list li { border-top: 0; padding: 2px 0; line-height: 1.4; }
+
+.gate-choice { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 6px; margin: 14px 0 0; }
+.gate-choice legend { font-weight: 700; padding: 0 4px; }
+.gate-choice.invalid { border-color: var(--alc); }
+.gate-pick { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 600; cursor: pointer; }
+.gate-pick input { width: 22px; height: 22px; margin: 0; accent-color: var(--non); }
+.gate-error { color: var(--alc); font-weight: 600; min-height: 1.2em; }
+.gate-error:empty { margin: 0; min-height: 0; }
+
+.gate-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.gate-btn { width: 100%; min-height: 52px; font-size: 1.05rem; }
+.gate :focus-visible { outline: 3px solid var(--non); outline-offset: 2px; }

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Port &amp; Pour</string>
+    <string name="title_activity_main">Port &amp; Pour</string>
+    <string name="package_name">com.singletongrouptravel.portandpour</string>
+    <string name="custom_url_scheme">com.singletongrouptravel.portandpour</string>
+</resources>

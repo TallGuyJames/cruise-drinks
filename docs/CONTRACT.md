@@ -104,6 +104,8 @@ Constants: `SCHEMA_VERSION`, `CATEGORIES`, `CATEGORY_LABELS`, `DEFAULT_CATEGORY_
 | `exportText(state)` / `exportJSON(state)` | string |
 | `importLegacy(jsonOrObject, now, uuid?)` | new v2 state from old `drinkCounter.v1` data; throws Error with a user-readable message |
 | `parseImport(text, now, uuid?)` | `{state, source: "v2"\|"legacy"}`; throws on junk |
+| `isFavorite(state, recipeId)` | boolean |
+| `toggleFavorite(state, recipeId)` | state; adds or removes; invalid id or full list (`LIMITS.favorites`) leaves state unchanged |
 | `replaceWithImport(current, imported)` | imported state keeping current `installId`, `statsOptOut`, `ageConfirmed`, `isSupporter` |
 
 ## Other module APIs
@@ -131,5 +133,4 @@ Constants: `SCHEMA_VERSION`, `CATEGORIES`, `CATEGORY_LABELS`, `DEFAULT_CATEGORY_
 Generic names only: no brand names (spirits, cruise lines or bars).
 
 ## Known gaps / notes
-- `www/library.html` is a placeholder; favorites are in the schema but have no UI.
 - Capacitor Android injects its bridge with `addDocumentStartJavaScript` on current WebViews (not affected by CSP). On very old WebViews without that feature it falls back to an inline `<script>`, which this CSP would block.

@@ -489,3 +489,15 @@ export function replaceWithImport(current, imported) {
     }
   };
 }
+
+// ---------- favorites (recipe ids) ----------
+
+export const isFavorite = (state, recipeId) => Array.isArray(state.favorites) && state.favorites.includes(recipeId);
+
+// Adds the recipe id if missing, removes it if present. Invalid ids and a full list leave state unchanged.
+export function toggleFavorite(state, recipeId) {
+  const favs = Array.isArray(state.favorites) ? state.favorites : [];
+  if (favs.includes(recipeId)) return { ...state, favorites: favs.filter((x) => x !== recipeId) };
+  if (!isId(recipeId) || favs.length >= LIMITS.favorites) return state;
+  return { ...state, favorites: [...favs, recipeId] };
+}

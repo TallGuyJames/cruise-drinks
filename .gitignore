@@ -21,3 +21,11 @@ android/capacitor-cordova-android-plugins/
 # iOS (later)
 ios/App/Pods/
 ios/App/App/public/
+
+# Signing material (never commit)
+android/keystore.properties
+keystore.properties
+*.keystore
+*.jks
+*.p12
+*.pepk

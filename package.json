@@ -9,10 +9,12 @@
     "serve": "npx --yes serve www -l 5173"
   },
   "dependencies": {
+    "@capacitor/android": "^9.1.1",
     "@capacitor/core": "^9.1.1",
     "@capacitor/preferences": "^9.0.2"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.1.1"
   }
 }
