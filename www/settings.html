@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.posthog.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Settings · Port &amp; Pour</title>
+<meta name="theme-color" content="#0b3d5c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/settings.js"></script>
+</head>
+<body>
+<main>
+  <header><h1 class="brand">Settings</h1></header>
+  <nav class="tabs">
+    <a href="index.html">Today</a><a href="history.html">History</a><a href="library.html">Library</a><a href="settings.html" class="on" aria-current="page">Settings</a>
+  </nav>
+
+  <section class="card">
+    <h2>Trip</h2>
+    <label class="field" for="activeTrip">New drinks go to</label>
+    <select id="activeTrip"></select>
+    <div id="tripInfo" class="small"></div>
+    <div class="row">
+      <button class="btn2" id="editTrip">Edit trip</button>
+      <button class="btn2" id="newTrip">Start new trip</button>
+    </div>
+    <p class="small">Tap "Start new trip" on the first day of your next cruise or resort stay.</p>
+  </section>
+
+  <section class="card">
+    <h2>Drinks</h2>
+    <div class="row">
+      <label for="limit">Daily alcoholic limit:</label>
+      <input type="number" id="limit" min="1" max="99" inputmode="numeric" placeholder="none">
+    </div>
+    <p class="small">Check your package terms for the real limit. Leave blank for no warning.</p>
+    <div class="two">
+      <div><label class="field" for="quickAlc">Alcoholic +1 counts as</label><select id="quickAlc"></select></div>
+      <div><label class="field" for="quickNon">Non-alcoholic +1 counts as</label><select id="quickNon"></select></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Prices</h2>
+    <p class="small">Typical menu price per drink, before gratuity. Used to estimate the value of what you drink.</p>
+    <div class="prices" id="prices"></div>
+    <div class="row">
+      <label for="gratuity">Gratuity / service charge %:</label>
+      <input type="number" id="gratuity" min="0" max="100" step="0.5" inputmode="decimal">
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Privacy</h2>
+    <label class="check"><input type="checkbox" id="statsOn"> Share anonymous usage stats</label>
+    <p class="small">Only counts like "a drink was logged". Never your notes, names or drink text.
+      All your data stays on this phone.</p>
+  </section>
+
+  <section class="card">
+    <h2>Backup</h2>
+    <div class="row">
+      <button class="btn2" id="copyText">Copy all data as text</button>
+      <button class="btn2" id="copyJson">Copy full backup</button>
+    </div>
+    <p class="small">Data is stored only on this phone. Uninstalling the app erases it. Paste a backup into
+      Notes or a message to keep it safe.</p>
+    <label class="field" for="importBox">Restore a backup</label>
+    <textarea id="importBox" placeholder="Paste a full backup, or data from the old Cruise Notebook web app"></textarea>
+    <button class="btn2" id="importBtn">Import (replaces data on this phone)</button>
+  </section>
+
+  <p class="small">Day resets at 6:00 AM by this phone's clock. Port &amp; Pour is a personal tally, not the ship's
+    or resort's record, and gives no health or safety advice.</p>
+</main>
+</body>
+</html>

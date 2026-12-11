@@ -1,0 +1,18 @@
+{
+  "name": "port-and-pour",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Port & Pour: offline drink tracker for cruises and resorts",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "serve": "npx --yes serve www -l 5173"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/preferences": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}

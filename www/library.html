@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.posthog.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Library · Port &amp; Pour</title>
+<meta name="theme-color" content="#0b3d5c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/library.js"></script>
+</head>
+<body>
+<main>
+  <header><h1 class="brand">Drinks library</h1></header>
+  <nav class="tabs">
+    <a href="index.html">Today</a><a href="history.html">History</a><a href="library.html" class="on" aria-current="page">Library</a><a href="settings.html">Settings</a>
+  </nav>
+  <section class="card">
+    <p class="small">Coming soon: browse recipes and tap one to log it.</p>
+    <ul id="recipes"></ul>
+  </section>
+</main>
+</body>
+</html>

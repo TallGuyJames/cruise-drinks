@@ -1,0 +1,80 @@
+[
+  {
+    "id": "mojito",
+    "name": "Mojito",
+    "category": "cocktail",
+    "alcoholic": true,
+    "ingredients": [
+      { "amount": 2, "unit": "oz", "item": "white rum" },
+      { "amount": 0.75, "unit": "oz", "item": "lime juice" },
+      { "amount": 0.5, "unit": "oz", "item": "simple syrup" },
+      { "amount": 8, "unit": "", "item": "mint leaves" },
+      { "amount": 2, "unit": "oz", "item": "soda water" }
+    ],
+    "steps": ["Gently muddle mint with syrup and lime juice.", "Add rum and ice, stir.", "Top with soda water."],
+    "glass": "highball",
+    "garnish": "mint sprig, lime wheel",
+    "tags": ["rum", "refreshing", "classic"]
+  },
+  {
+    "id": "margarita",
+    "name": "Margarita",
+    "category": "cocktail",
+    "alcoholic": true,
+    "ingredients": [
+      { "amount": 2, "unit": "oz", "item": "blanco tequila" },
+      { "amount": 1, "unit": "oz", "item": "lime juice" },
+      { "amount": 0.75, "unit": "oz", "item": "orange liqueur" }
+    ],
+    "steps": ["Shake all ingredients with ice.", "Strain into a salt-rimmed glass over fresh ice."],
+    "glass": "rocks",
+    "garnish": "lime wedge, salt rim",
+    "tags": ["tequila", "sour", "classic"]
+  },
+  {
+    "id": "pina-colada",
+    "name": "Piña Colada",
+    "category": "cocktail",
+    "alcoholic": true,
+    "ingredients": [
+      { "amount": 2, "unit": "oz", "item": "white rum" },
+      { "amount": 1.5, "unit": "oz", "item": "cream of coconut" },
+      { "amount": 1.5, "unit": "oz", "item": "pineapple juice" }
+    ],
+    "steps": ["Blend all ingredients with a cup of ice until smooth.", "Pour into a chilled glass."],
+    "glass": "hurricane",
+    "garnish": "pineapple wedge, cherry",
+    "tags": ["rum", "frozen", "tropical"]
+  },
+  {
+    "id": "old-fashioned",
+    "name": "Old Fashioned",
+    "category": "cocktail",
+    "alcoholic": true,
+    "ingredients": [
+      { "amount": 2, "unit": "oz", "item": "bourbon" },
+      { "amount": 0.25, "unit": "oz", "item": "simple syrup" },
+      { "amount": 2, "unit": "dash", "item": "aromatic bitters" }
+    ],
+    "steps": ["Stir all ingredients with ice until cold.", "Strain over a large ice cube."],
+    "glass": "rocks",
+    "garnish": "orange peel",
+    "tags": ["whiskey", "stirred", "classic"]
+  },
+  {
+    "id": "virgin-mojito",
+    "name": "Virgin Mojito",
+    "category": "cocktail",
+    "alcoholic": false,
+    "ingredients": [
+      { "amount": 1, "unit": "oz", "item": "lime juice" },
+      { "amount": 0.75, "unit": "oz", "item": "simple syrup" },
+      { "amount": 8, "unit": "", "item": "mint leaves" },
+      { "amount": 4, "unit": "oz", "item": "soda water" }
+    ],
+    "steps": ["Gently muddle mint with syrup and lime juice.", "Add ice and top with soda water."],
+    "glass": "highball",
+    "garnish": "mint sprig, lime wheel",
+    "tags": ["mocktail", "refreshing"]
+  }
+]
