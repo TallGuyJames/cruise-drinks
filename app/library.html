@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.posthog.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Library · Port &amp; Pour</title>
+<meta name="theme-color" content="#0b3d5c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Port &amp; Pour">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/library.css">
+<script type="module" src="js/library.js"></script>
+</head>
+<body>
+<main>
+  <header><h1 class="brand">Drinks library</h1></header>
+  <nav class="tabs">
+    <a href="index.html">Today</a><a href="history.html">History</a><a href="library.html" class="on" aria-current="page">Library</a><a href="settings.html">Settings</a>
+  </nav>
+
+  <section class="card lib-controls" aria-label="Find a drink">
+    <form id="searchForm" role="search">
+      <label for="q" class="sr-only">Search drinks</label>
+      <input id="q" type="search" class="inp" placeholder="Search name, ingredient or tag" autocomplete="off" enterkeyhint="search">
+    </form>
+    <div class="chips" id="kindChips" role="group" aria-label="Show"></div>
+    <div class="chips scroll" id="catChips" role="group" aria-label="Category"></div>
+  </section>
+
+  <section class="card">
+    <p class="small lib-count" id="count" role="status" aria-live="polite">Loading drinks…</p>
+    <ul id="recipes" class="lib-list"></ul>
+    <div id="empty" class="lib-empty" hidden></div>
+  </section>
+
+  <p class="small">Tap a drink for the recipe, then "I had this" to log it at your default price for its category.</p>
+</main>
+<div id="toast" class="lib-toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

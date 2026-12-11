@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.posthog.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Port &amp; Pour</title>
+<meta name="theme-color" content="#0b3d5c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Port &amp; Pour">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/today.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1 class="brand">Port &amp; Pour</h1>
+    <div class="day"><div id="dayLabel"></div><div class="small" id="resetLabel"></div></div>
+  </header>
+  <nav class="tabs">
+    <a href="index.html" class="on" aria-current="page">Today</a><a href="history.html">History</a><a href="library.html">Library</a><a href="settings.html">Settings</a>
+  </nav>
+
+  <section class="card">
+    <div class="trip-head"><strong id="tripName"></strong><a href="settings.html" class="small">Change</a></div>
+    <div id="breakEven" class="small"></div>
+  </section>
+
+  <div class="note-card">
+    <label for="note">Note for next drink (optional)</label>
+    <textarea id="note" placeholder="e.g. margarita, pool bar"></textarea>
+    <div class="small">Saved with the drink when you tap +1, then cleared.</div>
+  </div>
+
+  <div class="counters">
+    <section class="counter alc">
+      <div class="label">Alcoholic</div>
+      <div class="count" id="alcCount">0</div>
+      <button class="plus" id="alcPlus" aria-label="Add alcoholic drink">+1</button>
+      <button class="minus" id="alcMinus" aria-label="Remove last alcoholic drink">Undo −1</button>
+    </section>
+    <section class="counter non">
+      <div class="label">Non-alcoholic</div>
+      <div class="count" id="nonCount">0</div>
+      <button class="plus" id="nonPlus" aria-label="Add non-alcoholic drink">+1</button>
+      <button class="minus" id="nonMinus" aria-label="Remove last non-alcoholic drink">Undo −1</button>
+    </section>
+  </div>
+
+  <div class="warn" id="warn"></div>
+
+  <section class="card">
+    <h2>Today's drinks <span class="small" id="todayValue"></span></h2>
+    <p class="small hint">Tap a drink to edit or delete it.</p>
+    <ul id="log"></ul>
+  </section>
+
+  <p class="small">A personal tally, not the ship's or resort's record. Values are estimates from your own prices.</p>
+</main>
+</body>
+</html>

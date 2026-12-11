@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Port &amp; Pour</title>
+<!-- The one canonical copy of the policy. It ships in the app (www/) and the same file is hosted at the
+     public URL entered in Play Console. No scripts and no inline styles (see the CSP above). -->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<p><a href="index.html">Back to Port &amp; Pour</a></p>
+<h1>Port &amp; Pour privacy policy</h1>
+<p><strong>Effective date:</strong> [EFFECTIVE DATE]</p>
+
+<p>Port &amp; Pour ("the app") is a free drink tracker for trips and cruises, published by [DEVELOPER NAME].
+This policy explains what the app does with information. The short version: everything you enter is stored
+on your phone. The app has no account and we keep no copy of your drinks log on any server. If you have
+Android backup turned on, your log is included in your own Google backup. Apart from that, the only thing the
+app sends is optional, anonymous usage statistics, and you can turn them off at any time.</p>
+
+<h2>Your drinks log</h2>
+<p>Everything you enter: drinks, times, prices, notes, trip names, package costs, people's names, favourites
+and settings. It is stored in the app's private storage on your device. There are no accounts, we do not have
+a server that receives it, and we cannot see it.</p>
+<p><strong>Android backup:</strong> if backup is turned on in your phone's settings, Android includes the
+app's data in your own Google account backup and in a transfer to a new phone, so you keep your log when you
+change phones. That backup is made and stored by Google for you under your Google account; we have no access
+to it. You can turn it off in your phone's backup settings.</p>
+<p>If you copy your data out of the app (Settings &gt; Backup), where you paste it is up to you.</p>
+
+<h2>Anonymous usage statistics</h2>
+<p>When you first open the app you choose whether to share anonymous usage statistics. You can change your
+choice any time in <strong>Settings &gt; Privacy</strong>. If you say no, nothing is collected or sent.</p>
+<p>If you say yes, the app records small events about which features are used and sends them when your
+phone is online. While you are offline (for example at sea) they are kept on your phone (at most 1,000 of
+them, oldest removed first) and sent later with the hour they happened.</p>
+
+<h3>What an event contains</h3>
+<ul>
+  <li>The event name, from this fixed list: app opened, drink logged, drink undone, drink edited, drink deleted,
+    trip started, trip edited, category price changed, backup copied (text or data), backup imported,
+    and in the drinks library: recipe viewed, recipe added to favourites, library searched
+    (that a search happened, not what was searched for).</li>
+  <li>Fixed details only: drink type (alcoholic or non-alcoholic), drink category (cocktail, beer, wine,
+    spirit, mocktail, soda, coffee, water, other), whether a drink came from the library, which built-in library recipe
+    was viewed or favourited (its catalogue ID, such as "mojito"), whether a trip has a package cost, the
+    backup format, and counts (number of trips, drinks or trip days).</li>
+  <li>The hour of the event (the date and the hour only, rounded down, for example 14:00, not the minute
+    or second), the platform (Android or web) and the app name.</li>
+  <li>A random ID created when the app is installed. It is not linked to your name, email, phone number,
+    advertising ID or any other account, and it is used only to count how many installs use a feature.</li>
+</ul>
+
+<h3>What is never sent</h3>
+<ul>
+  <li>Your notes, drink names, trip names, people's names, search text or anything else you type.</li>
+  <li>Prices or package costs you enter.</li>
+  <li>Your location, contacts, photos, advertising ID, device identifiers (such as IMEI) or account details.</li>
+</ul>
+<p>The app enforces this with a fixed list of allowed events and values: anything not on the list is
+dropped on your phone before it is stored or sent.</p>
+
+<h3>Who receives the statistics</h3>
+<p>Statistics are sent over an encrypted (HTTPS) connection to <strong>PostHog</strong>
+(<a href="https://posthog.com/privacy">posthog.com/privacy</a>), an analytics service that processes them on
+our behalf. Each event asks PostHog not to create a person profile and not to look up a location from the
+connection, and our PostHog project is set to discard IP addresses. Like any internet service, PostHog's
+servers see your connection's IP address when the data arrives; it is not stored with the events.
+We use the statistics only to understand which features are used and to improve the app.</p>
+
+<h2>What we do not do</h2>
+<ul>
+  <li>No accounts or sign-in.</li>
+  <li>No advertising and no advertising identifiers.</li>
+  <li>We do not sell, rent or share your information for advertising or any other purpose.</li>
+  <li>No tracking across other apps or websites.</li>
+</ul>
+
+<h2>Your choices and deleting data</h2>
+<ul>
+  <li><strong>Turn statistics off:</strong> Settings &gt; Privacy, untick "Share anonymous usage stats".
+    Any events not yet sent are deleted from your phone straight away, and nothing more is collected or
+    sent, not even a note that you turned statistics off.</li>
+  <li><strong>Delete your data:</strong> uninstall the app, or use Android Settings &gt; Apps &gt; Port &amp; Pour
+    &gt; Storage &gt; Clear data. This removes everything the app stored on your phone, including the random
+    install ID. A copy in your own Google backup is managed in your Google account and your phone's backup settings.</li>
+  <li><strong>Statistics already sent:</strong> they contain no name, contact details or content you typed,
+    and the random install ID is not shown in the app or included in backups you copy out of it, so we cannot link them to you or find "your" events.
+    They are kept in aggregate form to understand feature use.</li>
+</ul>
+
+<h2>Age</h2>
+<p>The app is for adults of legal drinking age where they are (at least 18). It is not directed at anyone
+under that age, and it asks you to confirm your age before first use. We do not knowingly collect
+information from anyone under the legal drinking age.</p>
+
+<h2>Not medical advice</h2>
+<p>The app counts what you log and estimates value from prices you enter. It does not measure alcohol in
+your body and gives no health or safety advice.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, we will update the effective date above, and for any change to what is sent we
+will update the app's first-run and settings wording as well.</p>
+
+<h2>Contact</h2>
+<p>Questions about privacy: [CONTACT EMAIL]</p>
+</main>
+</body>
+</html>

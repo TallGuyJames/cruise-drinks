@@ -1,0 +1,14 @@
+{
+  "name": "Port & Pour",
+  "short_name": "Port & Pour",
+  "description": "Trip and cruise drink tracker with a drinks library. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b3d5c",
+  "theme_color": "#0b3d5c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
