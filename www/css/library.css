@@ -50,3 +50,9 @@ dialog.lib-detail { max-height: 88vh; overflow-y: auto; }
 .lib-toast[hidden] { display: none; }
 .lib-toast-text { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
 .lib-toast .btn2 { min-height: 44px; }
+
+/* Show chips: keep All / Alcoholic / Non-alcoholic / Favorites on one line on narrow phones (390 px and less) */
+#kindChips { flex-wrap: nowrap; gap: 6px; }
+#kindChips .chip { flex: 1 1 auto; min-width: 0; padding: 8px 6px; white-space: nowrap; }
+@media (max-width: 370px) { #kindChips .chip { font-size: .8rem; padding: 8px 4px; } }
+@media (max-width: 340px) { #kindChips { flex-wrap: wrap; } #kindChips .chip { flex: 0 0 auto; padding: 8px 10px; } } /* too narrow: wrap */

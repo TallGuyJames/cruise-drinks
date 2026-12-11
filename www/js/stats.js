@@ -6,10 +6,12 @@
 //   short strings. Free text (notes, drink names, trip/person names, search text) can never pass.
 // - Accepted events go into a persisted queue (own storage key, same mechanism as store.js:
 //   Capacitor Preferences in the app, localStorage in a browser). Max MAX_QUEUE events; oldest dropped.
+// - Event times are rounded down to the hour (toHour) before they are queued, and again when sent,
+//   so PostHog only learns the hour of each event. No sent_at is sent (it would reveal the exact send time).
 // - flush() (page hidden, shortly after start, "online" event) POSTs batches to PostHog's batch
-//   endpoint with each event's original timestamp. Events are removed only after a 2xx response.
+//   endpoint with each event's hour timestamp. Events are removed only after a 2xx response.
 //   Network/server failures back off exponentially. flush() never throws.
-// - statsOptOut = true: nothing is queued and the stored queue is deleted.
+// - statsOptOut = true: nothing is queued and the stored queue is deleted. No "opted out" event is sent.
 //
 // HOW TO SET THE KEY: put the PostHog *project token* (starts with "phc_"; it is public by design,
 // like in every PostHog web/mobile SDK) in POSTHOG_KEY, and the region host in POSTHOG_HOST
@@ -19,8 +21,9 @@
 //
 // Wire format (checked 2026-12-11 against https://posthog.com/docs/api/capture "Batch events",
 // https://posthog.com/docs/data/timestamps and posthog-js core, which still uses legacy capture):
-//   POST {HOST}/batch/  {"api_key", "sent_at", "batch": [{event, distinct_id, uuid, timestamp, properties}]}
-//   sent_at lets PostHog correct each timestamp for a wrong phone clock; uuid de-duplicates retries.
+//   POST {HOST}/batch/  {"api_key", "batch": [{event, distinct_id, uuid, timestamp, properties}]}
+//   sent_at (optional; lets PostHog correct a wrong phone clock) is deliberately left out, so the
+//   hour-rounded timestamp is stored as is. uuid de-duplicates retries.
 //   properties.$process_person_profile = false -> anonymous event, no person profile
 //     (https://posthog.com/docs/api/capture#anonymous-event-capture)
 //   properties.$geoip_disable = true -> no GeoIP location enrichment for this event
@@ -46,7 +49,7 @@ const REQUEST_TIMEOUT_MS = 15000;
 
 // ---------- allow-list ----------
 // Prop types: "num" (finite number, rounded, clamped to 0..MAX_NUMBER), "bool", an array of the
-// only strings accepted, or RECIPE_ID. To add an event or prop, add it here AND to docs/privacy.html
+// only strings accepted, or RECIPE_ID. To add an event or prop, add it here AND to www/privacy.html
 // and docs/data-safety.md.
 // RECIPE_ID: ids of the built-in recipes in www/data/recipes.json (kebab-case, e.g. "mojito"). Users
 // cannot create recipes, so these are a fixed catalogue, not typed text. If user-made recipes are ever
@@ -76,7 +79,6 @@ export const ALLOW = {
   export_text: [],
   export_json: [],
   import_done: ["source", "drinks", "trips"],
-  stats_opt_out: [],
   // Drinks library (www/js/library.js). Never the search text.
   recipe_viewed: ["recipeId"],
   recipe_favorited: ["recipeId"],
@@ -113,13 +115,17 @@ export function sanitize(event, props) {
   return out;
 }
 
+export const HOUR_MS = 3600 * 1000;
+// Rounds an epoch-ms time down to the start of its hour (UTC hour; same as local for whole-hour zones).
+export const toHour = (t) => Math.floor(t / HOUR_MS) * HOUR_MS;
+
 // Returns a new queue with item appended, keeping at most max (oldest dropped).
 export function enqueue(queue, item, max = MAX_QUEUE) {
   const q = queue.concat([item]);
   return q.length > max ? q.slice(q.length - max) : q;
 }
 
-// A stored queue item is { id, e, p, t, d }: event uuid, event name, props, client ms, installId.
+// A stored queue item is { id, e, p, t, d }: event uuid, event name, props, client time (hour), installId.
 // Anything else (other format, tampering) is dropped; props are re-checked against the allow-list.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const INSTALL_RE = /^[A-Za-z0-9-]{1,64}$/;
@@ -135,21 +141,20 @@ export function parseQueue(text, max = MAX_QUEUE) {
     if (typeof it.t !== "number" || !Number.isFinite(it.t)) continue;
     const p = sanitize(it.e, it.p);
     if (p === null) continue;
-    out.push({ id: it.id, e: it.e, p, t: it.t, d: it.d });
+    out.push({ id: it.id, e: it.e, p, t: toHour(it.t), d: it.d });
   }
   return out.slice(-max);
 }
 
-// Builds the POST body for PostHog /batch/.
-export function buildBatch(items, apiKey, sentAt, platform) {
+// Builds the POST body for PostHog /batch/. Timestamps are hour-rounded; no sent_at.
+export function buildBatch(items, apiKey, platform) {
   return {
     api_key: apiKey,
-    sent_at: new Date(sentAt).toISOString(),
     batch: items.map((it) => ({
       event: it.e,
       distinct_id: it.d,
       uuid: it.id,
-      timestamp: new Date(it.t).toISOString(),
+      timestamp: new Date(toHour(it.t)).toISOString(),
       properties: {
         ...it.p,
         platform,
@@ -253,7 +258,7 @@ export function createStats(deps = {}) {
       if (optOut) return;
       const p = sanitize(event, props);
       if (p === null) return;
-      queue = enqueue(queue, { id: d.uuid(), e: event, p, t: d.now(), d: installId });
+      queue = enqueue(queue, { id: d.uuid(), e: event, p, t: toHour(d.now()), d: installId });
       persist();
     } catch { /* never break the caller */ }
   }
@@ -268,7 +273,7 @@ export function createStats(deps = {}) {
       const res = await d.fetch(d.host.replace(/\/+$/, "") + "/batch/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildBatch(items, d.key, d.now(), d.platform())),
+        body: JSON.stringify(buildBatch(items, d.key, d.platform())),
         keepalive: true,      // lets the request finish when the page is being hidden
         credentials: "omit",
         signal: ctrl?.signal

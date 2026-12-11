@@ -192,9 +192,48 @@ test("exportText and exportJSON round trip", () => {
   assert.match(text, /=== My trip \(from 2026-12-10\) ===/);
   assert.match(text, /2026-12-10: 1 alcoholic, 0 non-alcoholic/);
   assert.match(text, /14:00 Alcoholic - Mojito \$14\.00 - deck 11/);
-  const back = M.parseImport(M.exportJSON(s), NOW);
+  const json = M.exportJSON(s);
+  assert.equal("installId" in JSON.parse(json), false, "backup leaves out the stats install id");
+  assert.ok(!json.includes(s.installId));
+  const back = M.parseImport(json, NOW, () => "new-install");
   assert.equal(back.source, "v2");
-  assert.deepEqual(back.state, s);
+  assert.deepEqual({ ...back.state, installId: s.installId }, s);
+  // importing it keeps this phone's own id
+  const cur = M.createState(NOW, () => "phone-" + Math.random());
+  assert.equal(M.replaceWithImport(cur, back.state).installId, cur.installId);
+});
+
+test("mocktail category: default price, non-alcoholic, old saved settings get its default", () => {
+  assert.ok(M.CATEGORIES.includes("mocktail"));
+  assert.equal(M.CATEGORY_LABELS.mocktail, "Mocktail");
+  assert.equal(M.DEFAULT_CATEGORY_PRICES.mocktail, 800);
+  assert.equal(M.defaultKindFor("mocktail"), "non");
+  // state saved before mocktail existed: categoryPrices has no mocktail key
+  const old = JSON.parse(JSON.stringify(fresh()));
+  delete old.settings.categoryPrices.mocktail;
+  old.settings.categoryPrices.cocktail = 1500;
+  const s = M.normalizeState(old, NOW);
+  assert.equal(s.settings.categoryPrices.mocktail, 800);
+  assert.equal(s.settings.categoryPrices.cocktail, 1500);
+  const input = M.recipeToDrinkInput({ id: "virgin-mojito", name: "Virgin Mojito", category: "mocktail", alcoholic: false }, s.settings);
+  const { drink } = M.addDrink(s, input, NOW, () => "m1");
+  assert.equal(drink.kind, "non");
+  assert.equal(drink.category, "mocktail");
+  assert.equal(drink.price, 800);
+});
+
+test("package cost 0 or empty means no package (no percentage)", () => {
+  assert.equal(M.packageCost({ packagePerDay: 0, days: 7 }), null);
+  assert.equal(M.packageCost({ packagePerDay: null, days: 7 }), null);
+  assert.equal(M.packageCost({ packagePerDay: 1000, days: null }), null);
+  assert.equal(M.packageCost({ packagePerDay: 1000, days: 7 }), 7000);
+  let s = fresh();
+  s = M.updateTrip(s, s.activeTripId, { days: 7, packagePerDay: 0 });
+  s = M.addDrink(s, { kind: "alc" }, NOW, () => "d1").state;
+  const be = M.breakEven(s, s.activeTripId);
+  assert.equal(be.packageCost, null);
+  assert.equal(be.pct, null);
+  assert.equal(be.diff, null);
 });
 
 const LEGACY = {

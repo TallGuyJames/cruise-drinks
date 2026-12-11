@@ -58,14 +58,7 @@ function starButton(r, onChange) {
   return el("button", {
     type: "button", className: "star" + (on ? " on" : ""), text: on ? "★" : "☆",
     attrs: { "aria-pressed": String(on), "aria-label": "Favorite " + r.name },
-    onclick: async (ev) => {
-      const host = ev.currentTarget.parentElement;
-      await toggleFav(r);
-      onChange();
-      // The row is rebuilt: keep keyboard/screen-reader focus on its new star.
-      const next = host.isConnected && host.querySelector(".star");
-      if (next) next.focus();
-    }
+    onclick: async () => { await toggleFav(r); onChange(); } // onChange re-renders and places focus
   });
 }
 
@@ -75,7 +68,16 @@ function row(r) {
     el("button", { type: "button", className: "lib-open", onclick: () => openDetail(r) },
       el("span", { className: "lib-name", text: r.name }),
       el("span", { className: "lib-meta" }, catLabel(r) + " · ", el("span", { className: "tag " + kindOf(r), text: kindLabel(r) }))),
-    starButton(r, () => (view.kind === "fav" ? renderList() : fill())));
+    starButton(r, () => {
+      if (view.kind !== "fav") { fill(); li.querySelector(".star").focus(); return; }
+      // Favorites view: an unstarred row disappears. Move focus to the row that takes its place
+      // (or the one above it), or to the search box when the list is now empty.
+      const i = [...$("recipes").children].indexOf(li);
+      renderList();
+      const rows = $("recipes").children;
+      const target = rows[i] || rows[i - 1];
+      (target ? target.querySelector(".star") : $("q")).focus();
+    }));
   fill();
   return li;
 }
@@ -110,8 +112,7 @@ function clearAll() {
 
 async function toggleFav(r) {
   const adding = !isFav(r.id);
-  await app.commit(M.toggleFavorite(app.state, r.id));
-  if (adding) track("recipe_favorited", { recipeId: r.id });
+  if ((await app.commit(M.toggleFavorite(app.state, r.id))) && adding) track("recipe_favorited", { recipeId: r.id });
 }
 
 // ---------- detail ----------
@@ -163,7 +164,7 @@ async function logRecipe(r) {
 async function undoLog(drink) {
   hideToast();
   if (!M.findDrink(app.state, drink.id)) return;
-  await app.commit(M.deleteDrink(app.state, drink.id));
+  if (!(await app.commit(M.deleteDrink(app.state, drink.id)))) return;
   track("drink_undone", { kind: drink.kind });
   toast("Removed.", null, 2500);
 }

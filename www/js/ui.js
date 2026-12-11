@@ -22,7 +22,6 @@ export function el(tag, props = {}, ...children) {
 export const $ = (id) => document.getElementById(id);
 
 // Loads state, runs the first-run gate, configures stats. Every page calls this first.
-// Returns app = { state, commit(nextState) }. commit saves and returns false if saving failed.
 export async function boot() {
   let state = await store.load();
   const gated = await ensureFirstRun(state);
@@ -33,15 +32,34 @@ export async function boot() {
     track("app_open", { trips: state.trips.length, drinks: state.drinks.length });
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+  return createApp(state, {
+    save: store.save, load: store.load, configure,
+    onSaveError: () => alert("Could not save. Storage may be full or blocked. Your last change was not kept.")
+  });
+}
+
+// app = { state, commit(nextState), reload() }. Dependencies are injected so tests can run it.
+// commit makes nextState current at once (so a quick second tap builds on it), saves it, and resolves
+// true. If saving fails it calls onSaveError, rolls app.state back to the last saved state (unless a
+// newer commit has replaced it since) and resolves false: callers then re-render and must not track().
+export function createApp(state, { save, load, configure = () => {}, onSaveError = () => {} }) {
+  let saved = state;               // last state known to be in storage
+  let saving = Promise.resolve();  // saves run one at a time, in commit order
   const app = {
     state,
     async commit(next) {
       app.state = next;
       configure(next);
-      try { await store.save(next); return true; }
-      catch (e) { alert("Could not save. Storage may be full or blocked."); return false; }
+      const run = saving.then(() => save(next));
+      saving = run.catch(() => {});
+      try { await run; saved = next; return true; }
+      catch (e) {
+        if (app.state === next) { app.state = saved; configure(saved); }
+        onSaveError(e);
+        return false;
+      }
     },
-    async reload() { app.state = await store.load(); return app.state; }
+    async reload() { app.state = saved = await load(); configure(app.state); return app.state; }
   };
   return app;
 }
@@ -65,6 +83,10 @@ export function fromLocalInput(v) {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || "");
   return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() : NaN;
 }
+// The time field has minute precision. If the user left it as it was, keep the original time
+// (with its seconds) instead of the truncated one.
+export const keepTimeIfUnchanged = (original, entered) =>
+  entered === fromLocalInput(toLocalInput(original)) ? original : entered;
 
 // ---------- drink rows ----------
 
@@ -73,7 +95,7 @@ export function drinkItem(d, onTap) {
     el("span", { className: "tag " + d.kind, text: d.kind === "alc" ? "Alcoholic" : "Non-alcoholic" }),
     " " + M.drinkLabel(d) + " · " + fmtMoney(d.price));
   return el("li", {}, el("button", {
-    type: "button", className: "entry", attrs: { "aria-label": "Edit this drink" }, onclick: () => onTap(d)
+    type: "button", className: "entry", onclick: () => onTap(d) // name = visible text, ending in "Edit"
   }, el("div", {}, head, d.note ? el("div", { className: "entry-note", text: d.note }) : null),
   el("span", { className: "edit-hint", text: "Edit" })));
 }
@@ -81,7 +103,7 @@ export function drinkItem(d, onTap) {
 // ---------- generic form window ----------
 // opts: { title, fields: [{ name, label, type: text|textarea|money|number|select|datetime|date|radio,
 //         value, options: [{value,label,className}], placeholder, hint }],
-//         onSave(values) -> false to keep open (may be async), onDelete() (optional), deleteLabel }
+//         onSave(values) -> false to keep open (may be async), onDelete() -> false to keep open (optional), deleteLabel }
 export function form(opts) {
   const d = el("dialog", { className: "editor" });
   const f = el("form", {}, el("h2", { text: opts.title }));
@@ -117,7 +139,7 @@ export function form(opts) {
       type: "button", className: "btn2 danger", text: opts.deleteLabel || "Delete",
       onclick: async () => {
         if (!confirm("Delete this? This cannot be undone.")) return;
-        await opts.onDelete(); d.close();
+        if ((await opts.onDelete()) !== false) d.close();
       }
     }));
   }
@@ -163,16 +185,19 @@ export function openDrinkEditor(app, id, onDone) {
     ],
     async onSave(v) {
       if (isNaN(v.t)) { alert("Please enter a date and time."); return false; }
-      if (v.t > Date.now() + 60000 && !confirm("That time is in the future. Save it anyway?")) return false;
+      v.t = keepTimeIfUnchanged(d.t, v.t);
+      if (v.t !== d.t && v.t > Date.now()) { alert("That time is in the future. Please enter a time that has already passed."); return false; }
       if (v.price === null || isNaN(v.price)) { alert("Please enter a price, e.g. 12.50 (0 is fine)."); return false; }
-      await app.commit(M.editDrink(app.state, id, v));
+      if (!M.findDrink(app.state, id)) { alert("That drink could not be found. Reopen the app and try again."); return false; }
+      if (!(await app.commit(M.editDrink(app.state, id, v)))) return false;
       track("drink_edited", { kind: v.kind, category: v.category });
       onDone();
     },
     async onDelete() {
-      await app.commit(M.deleteDrink(app.state, id));
-      track("drink_deleted", {});
+      const ok = await app.commit(M.deleteDrink(app.state, id));
+      if (ok) track("drink_deleted", {});
       onDone();
+      return ok;
     }
   });
 }
@@ -195,11 +220,11 @@ export function openTripEditor(app, trip, onDone) {
       if (v.days !== null && !(Number.isInteger(v.days) && v.days >= 1 && v.days <= 365)) { alert("Days must be a whole number from 1 to 365."); return false; }
       if (Number.isNaN(v.packagePerDay)) { alert("Please enter a price like 89.00, or leave it blank."); return false; }
       if (isNew) {
-        await app.commit(M.startTrip(app.state, v).state);
-        track("trip_started", { hasPackage: v.packagePerDay !== null, days: v.days || 0 });
+        if (!(await app.commit(M.startTrip(app.state, v).state))) return false;
+        track("trip_started", { hasPackage: !!v.packagePerDay, days: v.days || 0 });
       } else {
-        await app.commit(M.updateTrip(app.state, trip.id, v));
-        track("trip_edited", { hasPackage: v.packagePerDay !== null });
+        if (!(await app.commit(M.updateTrip(app.state, trip.id, v)))) return false;
+        track("trip_edited", { hasPackage: !!v.packagePerDay });
       }
       onDone();
     }

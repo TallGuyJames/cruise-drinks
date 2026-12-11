@@ -22,14 +22,17 @@ export function loadRecipes() {
 const fold = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const arr = (x) => (Array.isArray(x) ? x : []);
 
-// "  Piña  COLADA " -> ["pina", "colada"]
+// "  Piña  COLADA " -> ["pina", "colada"]. Quote marks are dropped: "Dark 'n' Stormy" -> dark, n, stormy.
 export function queryWords(query) {
-  return fold(query).split(/\s+/).filter(Boolean);
+  return fold(query).replace(/['\u2018\u2019"\u201c\u201d]/g, "").split(/\s+/).filter(Boolean);
 }
 
-// Everything a query can match, folded: name, tags, ingredient items.
+// Everything a query can match, folded: name, tags, ingredient items. Hyphenated tags also count
+// without hyphens, so the tag "pain-killer" finds "painkiller" as well as "pain killer".
 function recipeText(r) {
-  return [r.name, ...arr(r.tags), ...arr(r.ingredients).map((i) => i && i.item)]
+  const tags = arr(r.tags).filter((t) => typeof t === "string");
+  return [r.name, ...tags, ...tags.filter((t) => t.includes("-")).map((t) => t.replace(/-/g, "")),
+    ...arr(r.ingredients).map((i) => i && i.item)]
     .filter((s) => s != null && s !== "").map(fold).join("\n");
 }
 

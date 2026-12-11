@@ -7,8 +7,8 @@
 import { updateSettings } from "./model.js";
 import { el } from "./ui.js";
 
-// Where the privacy policy lives. "privacy.html" works offline if docs/privacy.html is copied
-// into www/; otherwise set this to the public URL that is entered in Play Console.
+// The privacy policy ships in the app as www/privacy.html (works offline). The same file is hosted at
+// the public URL entered in Play Console.
 export const PRIVACY_URL = "privacy.html";
 
 const CSS_HREF = "css/gate.css";
@@ -45,12 +45,13 @@ function statsDisclosure() {
     el("ul", { className: "gate-list" },
       el("li", { text: "Which features you use, for example that a drink was logged or a trip was started" }),
       el("li", { text: "Fixed details like drink type (alcoholic or not) and category (beer, wine, ...), and counts such as number of trips" }),
-      el("li", { text: "When it happened, the platform (Android or web) and a random ID made for this install" })),
+      el("li", { text: "The hour it happened (not the minute), the platform (Android or web) and a random ID made for this install" })),
     el("p", { className: "gate-sub", text: "Never sent:" }),
     el("ul", { className: "gate-list" },
       el("li", { text: "Your notes, drink or trip names, people's names, prices or anything else you type" }),
       el("li", { text: "Your name, email, contacts, location or advertising ID. There are no accounts and no ads." })),
-    el("p", {}, "Your drinks log never leaves your phone. ",
+    el("p", {}, "Your drinks log is stored on your phone. There is no account and no copy of it on our servers. " +
+      "If Android backup is turned on, the log is included in your own Google backup. ",
       el("a", { href: PRIVACY_URL, text: "Read the privacy policy" }), "."));
 }
 

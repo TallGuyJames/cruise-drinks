@@ -28,7 +28,7 @@ LOG A DRINK IN ONE TAP
 
 IS THE PACKAGE WORTH IT?
 • Enter your drink package cost per day and the length of your trip
-• Set typical menu prices per category (cocktail, beer, wine, spirit, soda, coffee, water) and the gratuity percentage
+• Set typical menu prices per category (cocktail, beer, wine, spirit, mocktail, soda, coffee, water) and the gratuity percentage
 • Port & Pour adds up what your drinks would have cost and shows how close you are to break-even, or how far ahead you are
 • Keep separate trips, and look back at every day of each trip in History
 
@@ -38,7 +38,7 @@ DRINKS LIBRARY
 
 WORKS OFFLINE, STAYS PRIVATE
 • Everything works without an internet connection, which helps at sea
-• Your drinks, notes and trips stay on your phone. No account, no sign-in, no ads
+• Your drinks, notes and trips are stored on your phone. No account, no sign-in, no ads, and no copy of your log on our servers. If Android backup is on, your log is included in your own Google backup, so it moves with you to a new phone
 • Optional anonymous usage statistics (which features are used, never what you type). You choose on first launch and can turn them off any time in Settings
 • Copy a full backup as text and import it again later
 
@@ -50,7 +50,7 @@ Port & Pour is for adults of legal drinking age. It is a personal tally, not a s
 Port & Pour is an independent app and is not affiliated with any cruise line, resort or drinks brand.
 ```
 
-Roughly 1,900 characters. Do not add cruise line or brand names, "safe to drive" wording, BAC estimates,
+Roughly 2,150 characters. Do not add cruise line or brand names, "safe to drive" wording, BAC estimates,
 or anything that portrays heavy drinking favourably (Play's alcohol policy).
 
 ## Category and tags
@@ -58,7 +58,7 @@ or anything that portrays heavy drinking favourably (Play's alcohol policy).
 - App category: **Travel & Local** (primary use is on trips; break-even is a travel-budget feature).
   Alternative: **Lifestyle**. Avoid **Health & Fitness** (it invites health-claim scrutiny the app does not make).
 - Tags (choose in Play Console > Store settings): Travel, Trip planner/expenses-type tags if offered; pick only ones that fit.
-- Contact email: [CONTACT EMAIL]. Website: optional. Privacy policy URL: where `docs/privacy.html` is hosted.
+- Contact email: [CONTACT EMAIL]. Website: optional. Privacy policy URL: where `www/privacy.html` is hosted.
 
 ## Content rating (IARC questionnaire) notes
 
@@ -98,7 +98,7 @@ moderate demo data: a 7-day trip, a few drinks per day mixing alcoholic and non-
 5. **Drinks library**: list of recipes with a category filter. Caption: "Classic recipes, alcohol-free too".
 6. **Recipe detail**: ingredients, glass, garnish, "Log this drink" button. Caption: "Log straight from a recipe".
 7. **Settings, prices and package**: category prices and gratuity. Caption: "Your prices, your package".
-8. **Settings, privacy**: the anonymous statistics switch, plus offline/no-account message.
+8. **Settings, privacy**: the anonymous statistics switch, plus the stored-on-phone / no-account message.
    Caption: "Offline and private. No account, no ads".
 
 Also needed (same source): 512 x 512 app icon (32-bit PNG with alpha, max 1024 KB, no ranking/price badges)

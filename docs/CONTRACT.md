@@ -20,7 +20,8 @@ Plain ES modules, no framework, no bundler. Capacitor `webDir` is `www/`. The ap
 | `www/library.html`, `www/js/library.js` | Drinks library (placeholder) | library agent |
 | `www/js/recipes.js`, `www/data/recipes.json` | Recipe data access | library agent |
 | `www/js/stats.js` | Anonymous usage stats (stub) | stats agent |
-| `www/js/gate.js` | First-run 18+ and stats disclosure (stub) | gate agent |
+| `www/js/gate.js` | First-run 18+ and stats disclosure | gate agent |
+| `www/privacy.html` | Privacy policy: the one canonical copy, shipped in the app (linked from the gate and Settings) and hosted publicly for Play. No scripts (`script-src 'none'`). | shared |
 | `www/style.css` | Shared styles; add new rules at the end in a commented block per feature | shared |
 | `capacitor.config.json`, `android/` | Native shell | android agent |
 | `test/*.test.js` | `node:test` tests | whoever changes the code under test |
@@ -34,6 +35,7 @@ If you need a change in a file you do not own, keep it small and say so in your 
   No `style="..."` attributes and no `<style>` blocks; setting `element.style.x` from JS is fine.
 - Every page loads one module (`<script type="module" src="js/<page>.js">`) whose first line of work is `const app = await boot();` (this runs `ensureFirstRun`).
 - Change data only through `model.js` functions, then `await app.commit(nextState)`. Never mutate `app.state` in place.
+  `commit` resolves `false` if saving failed: `app.state` is then rolled back, so re-render and do **not** `track()` the change.
 - `track(event, props)`: event is snake_case; props values are numbers, booleans or fixed enum strings (kind, category, source). **Never** notes, names of people, trip names, drink names or any other text the user typed.
 - No BAC estimates, no health or "safe to drive" claims, no cruise line brand names.
 - Nav: the same 4 links in every page (`Today, History, Library, Settings`), current one has `class="on" aria-current="page"`.
@@ -50,7 +52,7 @@ One JSON object, stored under key `portandpour.state`. Money is integer **cents*
   drinks:  [{                         // flat, sorted by t ascending
     id, t, kind: "alc"|"non",
     name: string,                    // "" = show the category label
-    category: "cocktail"|"beer"|"wine"|"spirit"|"soda"|"coffee"|"water"|"other",
+    category: "cocktail"|"beer"|"wine"|"spirit"|"mocktail"|"soda"|"coffee"|"water"|"other",
     price: cents,                    // menu price BEFORE gratuity
     note: string, recipeId: string|null,
     personId, tripId,
@@ -59,7 +61,8 @@ One JSON object, stored under key `portandpour.state`. Money is integer **cents*
   favorites: ["recipeId", ...],
   settings: {
     dailyLimit: int|null, resetHour: 6, gratuityPct: 18,
-    categoryPrices: { cocktail: 1400, beer: 900, wine: 1200, spirit: 1200, soda: 400, coffee: 500, water: 0, other: 500 },
+    categoryPrices: { cocktail: 1400, beer: 900, wine: 1200, spirit: 1200, mocktail: 800, soda: 400, coffee: 500, water: 0, other: 500 },
+                                     // a key missing from saved data (e.g. mocktail, added later) gets its default
     quickAlcCategory: "cocktail", quickNonCategory: "soda",   // what the +1 buttons log
     statsOptOut: false, ageConfirmed: false, isSupporter: false
   },
@@ -67,7 +70,7 @@ One JSON object, stored under key `portandpour.state`. Money is integer **cents*
   draft: string                      // unsent note box text
 }
 ```
-Package cost is per person: `packagePerDay * days`. Break-even value = sum of `price` x (1 + gratuityPct/100), rounded.
+Package cost is per person: `packagePerDay * days`; a package price of 0 or empty means "no package" (no percentage shown). Break-even value = sum of `price` x (1 + gratuityPct/100), rounded.
 A drink-day runs from `resetHour` local time to `resetHour` the next day.
 
 ## model.js exports
@@ -98,10 +101,10 @@ Constants: `SCHEMA_VERSION`, `CATEGORIES`, `CATEGORY_LABELS`, `DEFAULT_CATEGORY_
 | `getTrip(state, id)`, `activeTrip(state)`, `tripsNewestFirst(state)` | trip(s) |
 | `startTrip(state, {name, start, days?, packagePerDay?}, uuid?)` | `{state, trip}`; becomes active |
 | `updateTrip(state, id, patch)` / `setActiveTrip(state, id)` | state |
-| `packageCost(trip)` | cents\|null |
+| `packageCost(trip)` | cents\|null (null when days or price is missing or 0) |
 | `breakEven(state, tripId, personId = active)` | `{packageCost, value, drinks, daysWithDrinks, diff, pct, reached}` (null fields when no package) |
 | `fmtMoney(cents, signed?)`, `parseMoney(str)` (cents\|null\|NaN), `fmtHM(t)`, `drinkLabel(drink)` | strings/numbers |
-| `exportText(state)` / `exportJSON(state)` | string |
+| `exportText(state)` / `exportJSON(state)` | string; `exportJSON` leaves out `installId` |
 | `importLegacy(jsonOrObject, now, uuid?)` | new v2 state from old `drinkCounter.v1` data; throws Error with a user-readable message |
 | `parseImport(text, now, uuid?)` | `{state, source: "v2"\|"legacy"}`; throws on junk |
 | `isFavorite(state, recipeId)` | boolean |
@@ -110,11 +113,12 @@ Constants: `SCHEMA_VERSION`, `CATEGORIES`, `CATEGORY_LABELS`, `DEFAULT_CATEGORY_
 
 ## Other module APIs
 - `store.js`: `load(): Promise<state>` (creates and saves on first run; in a browser also migrates `localStorage["drinkCounter.v1"]`; keeps unreadable data under `portandpour.state.corrupt.<ms>`), `save(state): Promise<void>` (throws on failure), `STORAGE_KEY`.
-- `ui.js`: `boot(): Promise<app>` where `app = { state, commit(next): Promise<boolean>, reload(): Promise<state> }`; `el(tag, props, ...children)`, `$(id)`, `fmtDay(key)`, `fmtTime(t)`, `fmtMoney`, `parseMoney`, `toLocalInput(t)`, `fromLocalInput(v)`, `drinkItem(drink, onTap)`, `form(opts)` (generic dialog, see comment in file), `openDrinkEditor(app, id, onDone)`, `openTripEditor(app, tripOrNull, onDone)`, `copyText(text)`.
-- `stats.js`: `configure(state)` (called by `boot` and `commit`), `track(eventName, props = {})` (no-op when `statsOptOut`), `flush(): Promise<void>` (called when the page is hidden; must never throw). Stub: queues, sends nothing.
-  Events used so far: `app_open {trips, drinks}`, `drink_logged {kind, category, fromRecipe}`, `drink_undone {kind}`, `drink_edited {kind, category}`, `drink_deleted`, `trip_started {hasPackage, days}`, `trip_edited {hasPackage}`, `price_changed {category}`, `export_text`, `export_json`, `import_done {source, drinks, trips}`, `stats_opt_out`.
-- `gate.js`: `ensureFirstRun(state): Promise<state>`. Return the same object if nothing changed; return a new state (e.g. `updateSettings(state, {ageConfirmed: true, statsOptOut})`) and `boot` saves it. Stub resolves immediately.
-- `recipes.js`: `loadRecipes(): Promise<Recipe[]>` (cached), `search(query = "", {category?, alcoholic?, tag?}): Promise<Recipe[]>` (matches name, tags, ingredient items; sorted by name), `getById(id): Promise<Recipe|null>`.
+- `ui.js`: `boot(): Promise<app>` where `app = { state, commit(next): Promise<boolean>, reload(): Promise<state> }` (built by `createApp(state, {save, load, configure, onSaveError})`, testable); `keepTimeIfUnchanged(originalT, enteredT)`; `el(tag, props, ...children)`, `$(id)`, `fmtDay(key)`, `fmtTime(t)`, `fmtMoney`, `parseMoney`, `toLocalInput(t)`, `fromLocalInput(v)`, `drinkItem(drink, onTap)`, `form(opts)` (generic dialog, see comment in file), `openDrinkEditor(app, id, onDone)`, `openTripEditor(app, tripOrNull, onDone)`, `copyText(text)`.
+- `stats.js`: `configure(state)` (called by `boot` and `commit`), `track(eventName, props = {})` (no-op when `statsOptOut`), `flush(): Promise<void>` (called when the page is hidden; must never throw). Event times are rounded down to the hour before queuing and no `sent_at` is sent. Opting out sends nothing more (no opt-out event). While `POSTHOG_KEY` is empty it queues and sends nothing.
+  Events used so far: `app_open {trips, drinks}`, `drink_logged {kind, category, fromRecipe}`, `drink_undone {kind}`, `drink_edited {kind, category}`, `drink_deleted`, `trip_started {hasPackage, days}`, `trip_edited {hasPackage}`, `price_changed {category}`, `export_text`, `export_json`, `import_done {source, drinks, trips}`, `recipe_viewed {recipeId}`, `recipe_favorited {recipeId}`, `library_search` (no props, never the query).
+- `gate.js`: `ensureFirstRun(state): Promise<state>`. Return the same object if nothing changed; return a new state (e.g. `updateSettings(state, {ageConfirmed: true, statsOptOut})`) and `boot` saves it. Links to `privacy.html`.
+- `recipes.js`: `loadRecipes(): Promise<Recipe[]>` (cached), `search(query = "", filters): Promise<Recipe[]>` = `filterRecipes(await loadRecipes(), query, filters)`, `getById(id): Promise<Recipe|null>`.
+  Pure, no fetch: `filterRecipes(list, query, {category?, alcoholic?, tag?, ids?})` (every query word must match name, a tag (hyphenated tags also without hyphens) or an ingredient item; case- and accent-insensitive; quote marks in the query ignored; sorted by name), `queryWords(q)`, `ingredientLine(ingredient)`, `fmtAmount(n)`.
 
 ## Recipe JSON schema (`www/data/recipes.json`: an array)
 ```js
@@ -130,7 +134,8 @@ Constants: `SCHEMA_VERSION`, `CATEGORIES`, `CATEGORY_LABELS`, `DEFAULT_CATEGORY_
   tags: ["rum", "classic"]
 }
 ```
-Generic names only: no brand names (spirits, cruise lines or bars).
+Generic names only: no brand names (spirits, cruise lines or bars). If a drink is renamed for that reason, keep its id and add the old name as a tag (e.g. `painkiller` is "Tropical Rum Cream" with tag `pain-killer`) so search still finds it.
+Non-alcoholic mixed drinks use category `mocktail`; `cocktail` is for alcoholic ones only (a test checks this).
 
 ## Known gaps / notes
 - Capacitor Android injects its bridge with `addDocumentStartJavaScript` on current WebViews (not affected by CSP). On very old WebViews without that feature it falls back to an inline `<script>`, which this CSP would block.

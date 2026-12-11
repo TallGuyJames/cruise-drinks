@@ -4,14 +4,15 @@
 // See docs/CONTRACT.md for the schema.
 
 export const SCHEMA_VERSION = 2;
-export const CATEGORIES = ["cocktail", "beer", "wine", "spirit", "soda", "coffee", "water", "other"];
+export const CATEGORIES = ["cocktail", "beer", "wine", "spirit", "mocktail", "soda", "coffee", "water", "other"];
 export const CATEGORY_LABELS = {
-  cocktail: "Cocktail", beer: "Beer", wine: "Wine", spirit: "Spirit",
+  cocktail: "Cocktail", beer: "Beer", wine: "Wine", spirit: "Spirit", mocktail: "Mocktail",
   soda: "Soda", coffee: "Coffee", water: "Water", other: "Other"
 };
 // Generic menu prices in cents, before gratuity. The user can change them in Settings.
+// A category added later (e.g. mocktail) gets its default here when older saved settings lack it.
 export const DEFAULT_CATEGORY_PRICES = {
-  cocktail: 1400, beer: 900, wine: 1200, spirit: 1200, soda: 400, coffee: 500, water: 0, other: 500
+  cocktail: 1400, beer: 900, wine: 1200, spirit: 1200, mocktail: 800, soda: 400, coffee: 500, water: 0, other: 500
 };
 export const DEFAULT_SETTINGS = {
   dailyLimit: null,        // alcoholic drinks per drink-day, null = no warning
@@ -336,9 +337,9 @@ export function updateTrip(state, id, patch) {
 
 export const setActiveTrip = (state, id) => (getTrip(state, id) ? { ...state, activeTripId: id } : state);
 
-// Package cost of a trip in cents for one person, or null if not set.
+// Package cost of a trip in cents for one person, or null if not set (no days, or price empty or 0).
 export function packageCost(trip) {
-  return trip && trip.packagePerDay != null && trip.days ? trip.packagePerDay * trip.days : null;
+  return trip && trip.packagePerDay && trip.days ? trip.packagePerDay * trip.days : null;
 }
 
 // Break-even for one trip and person (default active person).
@@ -409,7 +410,11 @@ export function exportText(state) {
   return L.join("\n");
 }
 
-export const exportJSON = (state) => JSON.stringify(state);
+// Full backup. Leaves out installId (the anonymous stats id): import keeps this phone's own id.
+export function exportJSON(state) {
+  const { installId, ...rest } = state;
+  return JSON.stringify(rest);
+}
 
 // Converts the old PWA data (localStorage "drinkCounter.v1") into a fresh v2 state.
 // input: JSON string or parsed object. Casino, staff and ideas are ignored, as are old day notes.

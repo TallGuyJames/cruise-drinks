@@ -35,16 +35,17 @@ function render() {
   $("statsOn").checked = !s.settings.statsOptOut;
 }
 
+// Resolves true if the change was saved. Always re-renders from the state actually in effect.
 async function setSettings(patch) {
-  await app.commit(M.updateSettings(app.state, patch));
+  const ok = await app.commit(M.updateSettings(app.state, patch));
   render();
+  return ok;
 }
 
 async function savePrice(c, input) {
   const v = parseMoney(input.value);
   if (v === null || Number.isNaN(v)) { alert("Please enter a price like 12.50."); render(); return; }
-  await setSettings({ categoryPrices: { [c]: v } });
-  track("price_changed", { category: c });
+  if (await setSettings({ categoryPrices: { [c]: v } })) track("price_changed", { category: c });
 }
 
 $("activeTrip").addEventListener("change", async (e) => { await app.commit(M.setActiveTrip(app.state, e.target.value)); render(); });
@@ -62,24 +63,25 @@ $("gratuity").addEventListener("change", () => {
   if (Number.isFinite(v) && v >= 0 && v <= 100) setSettings({ gratuityPct: v });
   else { alert("Please enter a percentage from 0 to 100."); render(); }
 });
-$("statsOn").addEventListener("change", async (e) => {
-  if (!e.target.checked) track("stats_opt_out", {}); // last event before opting out
-  await setSettings({ statsOptOut: !e.target.checked });
-});
+// Turning stats off deletes unsent events and sends nothing more (no "opted out" event).
+$("statsOn").addEventListener("change", (e) => setSettings({ statsOptOut: !e.target.checked }));
 
 $("copyText").addEventListener("click", () => { copyText(M.exportText(app.state)); track("export_text", {}); });
 $("copyJson").addEventListener("click", () => { copyText(M.exportJSON(app.state)); track("export_json", {}); });
 
+const MAX_IMPORT_CHARS = 5 * 1024 * 1024; // about 5 MB; far above any real backup
+
 $("importBtn").addEventListener("click", async () => {
   const text = $("importBox").value;
   if (!text.trim()) { alert("Paste the backup text into the box first."); return; }
+  if (text.length > MAX_IMPORT_CHARS) { alert("That text is too large to be a backup (over 5 MB). Check that you pasted the right thing."); return; }
   let result;
   try { result = M.parseImport(text, Date.now()); }
   catch (e) { alert(e.message); return; }
   const n = result.state.drinks.length;
   if (!confirm("Import " + n + " drink" + (n === 1 ? "" : "s") + " and " + result.state.trips.length +
     " trip(s)? This replaces all data on this phone.")) return;
-  await app.commit(M.replaceWithImport(app.state, result.state));
+  if (!(await app.commit(M.replaceWithImport(app.state, result.state)))) { render(); return; }
   $("importBox").value = "";
   track("import_done", { source: result.source, drinks: n, trips: result.state.trips.length });
   render();

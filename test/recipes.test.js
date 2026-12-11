@@ -107,3 +107,30 @@ test("model favorites: toggleFavorite / isFavorite", () => {
   assert.equal(M.toggleFavorite(full, "one-more"), full, "capped");
   assert.equal(M.toggleFavorite(full, "r0").favorites.length, M.LIMITS.favorites - 1, "can still remove when full");
 });
+
+test("renamed recipes are still found by their old names (via tags)", () => {
+  const list = JSON.parse(readFileSync(new URL("../www/data/recipes.json", import.meta.url), "utf8"));
+  const find = (q) => filterRecipes(list, q).map((r) => r.id);
+  for (const q of ["dark and stormy", "Dark 'n' Stormy", "dark n stormy"]) assert.ok(find(q).includes("dark-n-stormy"), q);
+  for (const q of ["painkiller", "pain killer", "Pain-Killer"]) assert.ok(find(q).includes("painkiller"), q);
+  for (const q of ["arnold palmer", "arnoldpalmer"]) assert.ok(find(q).includes("arnold-palmer"), q);
+  const byId = Object.fromEntries(list.map((r) => [r.id, r]));
+  assert.equal(byId["dark-n-stormy"].name, "Rum and Ginger Beer");
+  assert.equal(byId["painkiller"].name, "Tropical Rum Cream");
+  assert.equal(byId["arnold-palmer"].name, "Half and Half Iced Tea");
+});
+
+test("recipe categories: mocktails are their own category; no alcoholic mocktail or alcohol-free cocktail", () => {
+  const list = JSON.parse(readFileSync(new URL("../www/data/recipes.json", import.meta.url), "utf8"));
+  const byId = Object.fromEntries(list.map((r) => [r.id, r]));
+  for (const r of list) {
+    if (r.category === "mocktail") assert.equal(r.alcoholic, false, r.id);
+    if (r.category === "cocktail") assert.equal(r.alcoholic, true, r.id);
+  }
+  assert.ok(list.filter((r) => r.category === "mocktail").length >= 8);
+  assert.equal(byId["irish-coffee"].category, "cocktail");
+  assert.equal(byId["hard-cider"].category, "beer");
+  assert.equal(byId["hard-seltzer"].category, "beer");
+  for (const id of ["shandy", "hard-seltzer", "wine-spritzer", "vodka-soda"]) assert.ok(!byId[id].tags.includes("light"), id);
+  assert.deepEqual(byId["hot-toddy"].tags, ["whiskey", "hot"]);
+});

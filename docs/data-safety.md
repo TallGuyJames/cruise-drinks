@@ -1,8 +1,16 @@
 # Play Console: Data safety answers and launch checklist
 
+> **BEFORE LAUNCH: NOT DONE YET. The privacy policy already states these as fact.**
+> - [ ] Create the PostHog project (none exists yet).
+> - [ ] In that project turn on **Discard client IP data** (the policy says "our PostHog project is set to
+>   discard IP addresses"; that is untrue until this is done).
+> - [ ] Set `POSTHOG_KEY` (and `POSTHOG_HOST` if EU) in `www/js/stats.js`. It is `""` now, so nothing is sent.
+> - [ ] Fill `[EFFECTIVE DATE]`, `[DEVELOPER NAME]` and `[CONTACT EMAIL]` in `www/privacy.html`.
+> - [ ] Host `www/privacy.html` at a public HTTPS URL and enter that URL in Play Console.
+
 Based on what the code sends as of 2026-12-11 (`www/js/stats.js`). If `ALLOW` / `PROP_TYPES` in that file
 change, or any other network call is added (crash reporting, purchases, ads), redo this form and
-`docs/privacy.html`.
+`www/privacy.html`.
 
 ## What actually leaves the device
 
@@ -12,15 +20,21 @@ Only when the user chose "Yes, share anonymous statistics" (first-run screen or 
 - `POST https://us.i.posthog.com/batch/` over HTTPS to PostHog (analytics processor acting for the developer).
 - Per event: event name from a fixed list; fixed-value props (drink kind, category, booleans, counts, and
   the built-in recipe catalogue id for `recipe_viewed` / `recipe_favorited`);
-  client timestamp; `platform` (android/web); `$lib: "port-and-pour"`; `distinct_id` = random per-install
+  client timestamp rounded down to the hour (no `sent_at`); `platform` (android/web); `$lib: "port-and-pour"`; `distinct_id` = random per-install
   UUID (`state.installId`); `$process_person_profile: false`; `$geoip_disable: true`.
 - Never: notes, drink/trip/person names, search text, prices, location, contacts, device hardware IDs,
   advertising ID.
 - PostHog receives the connection's IP address in transit. Turn on **Discard client IP data** in the PostHog
   project settings so it is not stored (https://posthog.com/docs/product-analytics/privacy).
 
-Everything else (drinks, notes, trips, settings) is stored on the device only, which Play does not count as
-collection ("On-device access/processing ... does not need to be disclosed").
+Opting out sends nothing more (there is no "opted out" event) and deletes unsent events.
+
+Everything else (drinks, notes, trips, settings) is stored on the device. The app has no account and no
+server copy of the log; Play does not count on-device storage as collection ("On-device access/processing
+... does not need to be disclosed"). The app keeps `allowBackup` on, so if the user has Android backup turned
+on, the log is included in **their own** Google backup and in device-to-device transfer. That is
+Android's backup made for the user, not data sent to the developer. The "Copy full backup" export leaves out
+the install ID.
 
 ## Data safety form answers
 
@@ -60,10 +74,10 @@ from the start.
 ## Other Play Console declarations touched by this app
 
 - **Privacy policy URL**: required for every app, plus "a privacy policy link or text within the app itself"
-  (User Data policy, https://support.google.com/googleplay/android-developer/answer/10144311). Host
-  `docs/privacy.html` at a public HTTPS URL, fill `[EFFECTIVE DATE]`, `[DEVELOPER NAME]`, `[CONTACT EMAIL]`,
-  and either set `PRIVACY_URL` in `www/js/gate.js` to that URL or copy the page to `www/privacy.html` (works
-  offline). Consider also linking it from Settings > Privacy.
+  (User Data policy, https://support.google.com/googleplay/android-developer/answer/10144311).
+  `www/privacy.html` is the single copy: it ships in the app (linked from the first-run screen and from
+  Settings > Privacy, works offline) and the same file must be hosted at a public HTTPS URL for Play Console
+  (see the pre-launch box at the top).
 - **Ads**: No. **App access**: all features available without login.
 - **Target audience and content**: 18+ only. **Content rating**: see `docs/store-listing.md`.
 - **Alcohol policy**: no sale of alcohol, no encouragement of excessive drinking, not aimed at minors

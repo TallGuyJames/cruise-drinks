@@ -86,18 +86,17 @@ test("enqueue caps the queue and drops the oldest", () => {
 test("parseQueue drops junk and re-checks the allow-list", () => {
   const good = { id: "00000000-0000-4000-8000-000000000001", e: "drink_undone", p: { kind: "non", x: 1 }, t: 5, d: INSTALL };
   const text = JSON.stringify([good, { ...good, e: "evil" }, { ...good, id: "nope" }, { ...good, t: "x" }, null, 7]);
-  assert.deepEqual(S.parseQueue(text), [{ ...good, p: { kind: "non" } }]);
+  assert.deepEqual(S.parseQueue(text), [{ ...good, p: { kind: "non" }, t: 0 }]);
   assert.deepEqual(S.parseQueue("{not json"), []);
   assert.deepEqual(S.parseQueue('{"a":1}'), []);
   assert.deepEqual(S.parseQueue(null), []);
 });
 
-test("buildBatch matches PostHog /batch/ shape with anonymous, no-geoip events", () => {
+test("buildBatch matches PostHog /batch/ shape with anonymous, no-geoip, hour-rounded events and no sent_at", () => {
   const body = S.buildBatch([{ id: "00000000-0000-4000-8000-000000000009", e: "drink_logged",
-    p: { kind: "alc" }, t: Date.UTC(2026, 11, 1, 12), d: INSTALL }], "phc_x", Date.UTC(2026, 11, 8), "android");
+    p: { kind: "alc" }, t: Date.UTC(2026, 11, 1, 12, 34, 56, 789), d: INSTALL }], "phc_x", "android");
   assert.deepEqual(body, {
     api_key: "phc_x",
-    sent_at: "2026-12-08T00:00:00.000Z",
     batch: [{
       event: "drink_logged", distinct_id: INSTALL, uuid: "00000000-0000-4000-8000-000000000009",
       timestamp: "2026-12-01T12:00:00.000Z",
@@ -139,7 +138,8 @@ test("track persists to storage, survives a restart, flush sends with original t
   assert.equal(body.api_key, "phc_test");
   assert.deepEqual(body.batch.map((e) => e.event), ["drink_logged", "drink_undone"]);
   assert.equal(new Date(body.batch[1].timestamp) - new Date(body.batch[0].timestamp), 3 * 86400000);
-  assert.ok(new Date(body.sent_at) > new Date(body.batch[1].timestamp));
+  assert.equal(body.sent_at, undefined, "no precise send time");
+  for (const e of body.batch) assert.equal(new Date(e.timestamp).getTime() % S.HOUR_MS, 0, "hour-rounded");
   assert.equal(later.s.queue().length, 0);
   await later.s.ready();
   assert.equal(storage.m.get(S.QUEUE_KEY), "[]");
@@ -236,4 +236,24 @@ test("nothing is queued before configure, and track/flush never throw", async ()
   assert.doesNotThrow(() => s.track(undefined, undefined));
   await s.flush();
   assert.equal(s.queue().length, 1);
+});
+
+test("event times are rounded down to the hour before they are queued", async () => {
+  const { s, storage, clock } = make({ key: "" });
+  await s.configure(state());
+  clock.advance(59 * 60000 + 59999); // still inside one hour of a non-aligned start
+  s.track("export_text");
+  await s.ready();
+  const [item] = s.queue();
+  assert.equal(item.t % S.HOUR_MS, 0);
+  assert.equal(item.t, S.toHour(clock.now()));
+  assert.equal(JSON.parse(storage.m.get(S.QUEUE_KEY))[0].t, item.t, "stored queue holds the hour too");
+  assert.equal(S.toHour(Date.UTC(2026, 11, 1, 12, 59, 59, 999)), Date.UTC(2026, 11, 1, 12));
+  // an older stored item with a precise time is rounded when read back
+  const old = { id: "00000000-0000-4000-8000-000000000001", e: "export_text", p: {}, t: Date.UTC(2026, 0, 1, 5, 6, 7), d: INSTALL };
+  assert.equal(S.parseQueue(JSON.stringify([old]))[0].t, Date.UTC(2026, 0, 1, 5));
+});
+
+test("stats_opt_out is not an allowed event (opting out sends nothing)", () => {
+  assert.equal(S.sanitize("stats_opt_out", {}), null);
 });

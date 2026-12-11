@@ -22,14 +22,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
-        </provider>
+        <!-- No FileProvider: Capacitor core only uses one for camera capture from an <input type="file">,
+             and this app has no file inputs or file-sharing plugins. Add it back (with narrow paths) if that changes. -->
     </application>
 
     <!-- Permissions -->

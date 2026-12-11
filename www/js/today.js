@@ -48,7 +48,7 @@ async function add(kind) {
   const { state, drink } = M.addDrink(M.setDraft(app.state, ""), { kind, note }, Date.now());
   $("note").value = "";
   $("note").blur();
-  await app.commit(state);
+  if (!(await app.commit(state))) { $("note").value = note; render(); return; } // not saved: keep the note
   track("drink_logged", { kind, category: drink.category, fromRecipe: false });
   render();
   if (navigator.vibrate) navigator.vibrate(30);
@@ -58,8 +58,10 @@ async function add(kind) {
 async function undo(kind) {
   let { state, removed } = M.undoLast(app.state, kind, Date.now());
   if (!removed) return;
-  if (removed.note && !$("note").value.trim()) { state = M.setDraft(state, removed.note); $("note").value = removed.note; }
-  await app.commit(state);
+  const restoreNote = removed.note && !$("note").value.trim();
+  if (restoreNote) state = M.setDraft(state, removed.note);
+  if (!(await app.commit(state))) { render(); return; }
+  if (restoreNote) $("note").value = removed.note;
   track("drink_undone", { kind });
   render();
 }
